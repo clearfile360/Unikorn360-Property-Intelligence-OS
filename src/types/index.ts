@@ -1,0 +1,250 @@
+export type Role = 'SUPER_ADMIN' | 'ORG_ADMIN' | 'ANALYST' | 'FIELD_OFFICER' | 'VIEWER';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  organizationId: string;
+  avatarUrl?: string;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  code: string;
+  state: string;
+  districtCodes: string[];
+}
+
+export type PropertyType = 'RESIDENTIAL' | 'COMMERCIAL' | 'INDUSTRIAL' | 'AGRICULTURAL' | 'INSTITUTIONAL' | 'VACANT_LAND' | 'MIXED_USE';
+export type UsageType = 'RESIDENTIAL_OWNED' | 'RESIDENTIAL_RENTAL' | 'RETAIL_SHOP' | 'OFFICE_COMPLEX' | 'WAREHOUSE' | 'MANUFACTURING' | 'HOSPITALITY' | 'VACANT';
+
+export type VerificationStatus = 'PENDING' | 'ASSIGNED' | 'IN_PROGRESS' | 'VERIFIED' | 'REJECTED' | 'REQUIRES_REVIEW' | 'CLOSED';
+export type MatchStatus = 'MATCHED' | 'PROBABLE_MATCH' | 'POSSIBLE_MATCH' | 'UNMATCHED' | 'DUPLICATE_CANDIDATE';
+export type DataSourceType = 'TNGIS_API' | 'IMPORTED_MUNICIPAL_RECORD' | 'USER_ENTERED' | 'AI_DERIVED' | 'FIELD_VERIFIED' | 'DEMO_SYNTHETIC';
+
+export interface Property {
+  id: string; // Database ID
+  unikorn_property_id: string; // UK360 permanent ID e.g., UK360-TN-CHN-MYL-W12-0004821
+  assessment_number: string;
+  door_number: string;
+  survey_number: string;
+  owner_name: string;
+  occupier_name?: string;
+  address: string;
+  district_code: string;
+  district_name: string;
+  taluk_code: string;
+  taluk_name: string;
+  village_code: string;
+  village_name: string;
+  latitude: number;
+  longitude: number;
+  property_type: PropertyType;
+  usage_type: UsageType;
+  built_up_area_sqft: number;
+  plot_area_sqft: number;
+  floors: number;
+  tax_assessment_annual: number;
+  tax_amount_current: number;
+  source: DataSourceType;
+  source_record_id?: string;
+  data_confidence: number; // 0 - 100
+  record_match_score: number; // 0 - 100
+  intelligence_score: number; // 0 - 100 Priority/Risk score
+  verification_status: VerificationStatus;
+  anomalies: PropertyAnomaly[];
+  created_at: string;
+  updated_at: string;
+  organization_id: string;
+}
+
+export type AnomalyType = 
+  | 'AREA_MISMATCH' 
+  | 'RECORD_MISMATCH' 
+  | 'ADMINISTRATIVE_MISMATCH' 
+  | 'DUPLICATE_CANDIDATE' 
+  | 'USAGE_DATA_QUALITY_ISSUE' 
+  | 'BOUNDARY_ISSUE' 
+  | 'SPATIAL_CONTEXT_ALERT';
+
+export type AnomalySeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export interface PropertyAnomaly {
+  id: string;
+  type: AnomalyType;
+  severity: AnomalySeverity;
+  title: string;
+  description: string;
+  confidence: number;
+  detected_at: string;
+  status: 'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED' | 'DISMISSED';
+  contributing_points: number;
+  rule_reference?: string;
+}
+
+export interface PropertySpatialSnapshot {
+  id: string;
+  property_id: string;
+  timestamp: string;
+  api_called: string;
+  parameters: Record<string, any>;
+  response: Record<string, any>;
+  normalized_result: {
+    gis_attributes?: Record<string, any>;
+    surroundings_count?: number;
+    nearest_features?: Array<{
+      name: string;
+      distance_meters: number;
+      layer_id: string;
+      object_id: string;
+      lat?: number;
+      lon?: number;
+    }>;
+    boundary_status?: 'INSIDE' | 'NOT_INSIDE' | 'UNABLE_TO_VERIFY';
+  };
+  source: DataSourceType;
+  status: 'SUCCESS' | 'ERROR' | 'TIMEOUT' | 'DEMO_DATA';
+}
+
+export interface PropertyRecord {
+  id: string;
+  assessment_number: string;
+  door_number: string;
+  survey_number: string;
+  owner_name: string;
+  address: string;
+  district_name: string;
+  taluk_name: string;
+  village_name: string;
+  latitude?: number;
+  longitude?: number;
+  built_up_area_sqft?: number;
+  usage_type?: string;
+  tax_amount?: number;
+  import_batch_id: string;
+  matched_property_id?: string;
+  match_status: MatchStatus;
+  match_score?: number;
+  match_factors?: string[];
+  conflict_factors?: string[];
+  created_at: string;
+}
+
+export interface DocumentEvidence {
+  id: string;
+  property_id?: string;
+  file_name: string;
+  file_type: string;
+  file_size_kb: number;
+  upload_timestamp: string;
+  extracted_data: {
+    assessment_number?: { value: string; confidence: number };
+    door_number?: { value: string; confidence: number };
+    survey_number?: { value: string; confidence: number };
+    owner_name?: { value: string; confidence: number };
+    address?: { value: string; confidence: number };
+    area_sqft?: { value: number; confidence: number };
+    usage_type?: { value: string; confidence: number };
+    tax_amount?: { value: number; confidence: number };
+    document_date?: { value: string; confidence: number };
+  };
+  ocr_status: 'PENDING' | 'PROCESSED' | 'FAILED';
+  source_page?: number;
+}
+
+export interface VerificationTask {
+  id: string;
+  task_number: string;
+  property_id: string;
+  property_address: string;
+  assigned_to_user_id?: string;
+  assigned_to_name?: string;
+  due_date: string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  status: VerificationStatus;
+  notes?: string;
+  field_observations?: {
+    actual_usage?: string;
+    actual_floors?: number;
+    actual_condition?: 'GOOD' | 'FAIR' | 'POOR' | 'UNDER_CONSTRUCTION' | 'DEMOLISHED';
+    gps_latitude?: number;
+    gps_longitude?: number;
+    gps_accuracy_meters?: number;
+    officer_remarks?: string;
+    photos?: string[];
+    confirmed_anomalies?: string[];
+    rejected_anomalies?: string[];
+  };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GISLayerConfig {
+  layer_id: string;
+  layer_name: string;
+  category: 'ADMINISTRATIVE' | 'INFRASTRUCTURE' | 'ENVIRONMENTAL' | 'ZONING' | 'REVENUE' | 'UTILITIES';
+  description: string;
+  enabled: boolean;
+  supports_point_attributes: boolean;
+  supports_buffer_analysis: boolean;
+  supports_nearest_feature: boolean;
+  supports_boundary_check: boolean;
+  default_attribute_col?: string;
+}
+
+export interface TNGISConfig {
+  generic_api_base_url: string;
+  inside_boundary_base_url: string;
+  app_name: string;
+  mode: 'LIVE' | 'DEMO';
+  timeout_ms: number;
+  retry_count: number;
+  rate_limit_per_minute: number;
+}
+
+export interface AuditEvent {
+  id: string;
+  timestamp: string;
+  user_id: string;
+  user_email: string;
+  property_id?: string;
+  api_endpoint?: string;
+  action: string;
+  parameters?: Record<string, any>;
+  response_status: number;
+  latency_ms: number;
+  result_summary: string;
+  error_message?: string;
+}
+
+export interface PriorityScoreBreakdown {
+  total_score: number;
+  factors: Array<{
+    name: string;
+    points: number;
+    description: string;
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  }>;
+}
+
+export interface GroundTruthScenario {
+  id: string;
+  name: string;
+  description: string;
+  total_properties: number;
+  known_mismatches: number;
+  duplicate_candidates: number;
+  unmatched_records: number;
+  admin_conflicts: number;
+  normal_properties: number;
+  metrics: {
+    precision: number;
+    recall: number;
+    f1_score: number;
+    accuracy: number;
+    false_positives: number;
+    false_negatives: number;
+  };
+}

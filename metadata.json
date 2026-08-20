@@ -1,0 +1,6 @@
+{
+  "name": "Unikorn360 Property Intelligence OS",
+  "description": "Production-grade property intelligence and spatial assessment SaaS combining TNGIS administrative & spatial connectors with municipal tax reconciliation, anomaly detection, field verification workflows, and AI assistance.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
