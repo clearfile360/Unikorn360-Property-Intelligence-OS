@@ -107,6 +107,7 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
   const handleRunBoundaryCheck = async () => {
     if (!selectedProperty) return;
     setIsValidatingBoundary(true);
+    setBoundaryResult(null);
     try {
       const res = await getInsideBoundary(
         boundaryLayer,
@@ -115,7 +116,26 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
         boundaryAttributeCol,
         boundaryAttributeVal
       );
-      setBoundaryResult(res.data);
+      if (res.success && res.data) {
+        setBoundaryResult({
+          ...res.data,
+          status: res.data.is_inside ? 'INSIDE' : 'NOT_INSIDE',
+        });
+      } else {
+        setBoundaryResult({
+          is_inside: false,
+          status: 'UNABLE_TO_VERIFY',
+          status_text: 'Unable to verify boundary',
+          error_details: res.error || 'TNGIS statutory geometry verification service unreachable.',
+        });
+      }
+    } catch (err: any) {
+      setBoundaryResult({
+        is_inside: false,
+        status: 'UNABLE_TO_VERIFY',
+        status_text: 'Unable to verify boundary',
+        error_details: err?.message || 'Network exception occurred during spatial query.',
+      });
     } finally {
       setIsValidatingBoundary(false);
     }
@@ -501,15 +521,30 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
 
                 {boundaryResult && (
                   <div className={`p-4 rounded-xl border mt-3 space-y-1.5 text-xs ${
-                    boundaryResult.is_inside
+                    boundaryResult.status === 'INSIDE'
                       ? 'bg-[#102518] border-emerald-900/50 text-emerald-200'
+                      : boundaryResult.status === 'UNABLE_TO_VERIFY'
+                      ? 'bg-[#251F10] border-amber-900/50 text-amber-200'
                       : 'bg-[#251010] border-red-900/50 text-red-200'
                   }`}>
-                    <div className="font-semibold flex items-center gap-1.5 text-sm">
+                    <div className="font-semibold flex items-center justify-between text-sm">
                       <span>{boundaryResult.status_text}</span>
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                        boundaryResult.status === 'INSIDE'
+                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                          : boundaryResult.status === 'UNABLE_TO_VERIFY'
+                          ? 'bg-amber-950 text-amber-300 border border-amber-800'
+                          : 'bg-red-950 text-red-300 border border-red-800'
+                      }`}>
+                        {boundaryResult.status || (boundaryResult.is_inside ? 'INSIDE' : 'NOT_INSIDE')}
+                      </span>
                     </div>
-                    <div className="text-[11px] leading-relaxed opacity-80">
-                      The coordinate ({selectedProperty?.latitude}, {selectedProperty?.longitude}) was evaluated against statutory polygon {boundaryLayer}.
+                    <div className="text-[11px] leading-relaxed opacity-85">
+                      {boundaryResult.status === 'UNABLE_TO_VERIFY' ? (
+                        <span>{boundaryResult.error_details || 'The spatial validation service was unable to evaluate this boundary query. API failures are never displayed as NOT INSIDE.'}</span>
+                      ) : (
+                        <span>The coordinate ({selectedProperty?.latitude}, {selectedProperty?.longitude}) was evaluated against statutory polygon {boundaryLayer} ({boundaryAttributeCol} = {boundaryAttributeVal}).</span>
+                      )}
                     </div>
                   </div>
                 )}

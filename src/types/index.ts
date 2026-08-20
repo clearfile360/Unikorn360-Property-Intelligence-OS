@@ -183,17 +183,38 @@ export interface VerificationTask {
   updated_at: string;
 }
 
+export type BasemapType = 'SATELLITE' | 'STREET' | 'TERRAIN' | 'DARK_CANVAS';
+
+export interface BasemapProviderConfig {
+  id: BasemapType | string;
+  name: string;
+  type: 'tile' | 'wms' | 'wmts';
+  url: string;
+  attribution: string;
+  maxZoom: number;
+  subdomains?: string | string[];
+  description?: string;
+  isDefault?: boolean;
+  thumbnailUrl?: string;
+}
+
 export interface GISLayerConfig {
   layer_id: string;
   layer_name: string;
   category: 'ADMINISTRATIVE' | 'INFRASTRUCTURE' | 'ENVIRONMENTAL' | 'ZONING' | 'REVENUE' | 'UTILITIES';
   description: string;
+  source?: string;
+  last_updated?: string;
+  status?: 'ACTIVE' | 'EXPERIMENTAL' | 'STANDBY';
+  opacity?: number;
   enabled: boolean;
+  visible?: boolean;
   supports_point_attributes: boolean;
   supports_buffer_analysis: boolean;
   supports_nearest_feature: boolean;
   supports_boundary_check: boolean;
   default_attribute_col?: string;
+  tile_url?: string;
 }
 
 export interface TNGISConfig {
