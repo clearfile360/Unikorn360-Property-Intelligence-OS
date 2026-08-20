@@ -1,23 +1,41 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { Role } from '../../types';
 import { 
   Building2, 
   ShieldCheck, 
   Layers, 
   User, 
   AlertCircle, 
-  CheckCircle2, 
-  ArrowRight,
   Lock,
-  Globe
+  Eye,
+  Loader2,
+  Check
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const { loginWithGoogle, loginDemoUser, loading } = useAuth();
+  const { loginAsDemoRole, loginWithGoogle, isSupabaseConnected, loading: authLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [signingInRole, setSigningInRole] = useState<Role | null>(null);
+
+  const handleDemoLogin = (role: Role) => {
+    setError(null);
+    setSigningInRole(role);
+    try {
+      loginAsDemoRole(role);
+    } catch (err: any) {
+      console.error('Demo authentication error:', err);
+      setError(err?.message || 'Failed to authenticate demo user. Please try again.');
+      setSigningInRole(null);
+    }
+  };
 
   const handleGoogleLogin = async () => {
     setError(null);
+    if (!isSupabaseConnected) {
+      setError('Google Sign-in requires active Supabase credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY). Please select an instant Demo Role below.');
+      return;
+    }
     try {
       await loginWithGoogle();
     } catch (err: any) {
@@ -118,23 +136,23 @@ export const LoginPage: React.FC = () => {
               Authenticate
             </h2>
             <p className="text-xs text-[#888888] font-light leading-relaxed">
-              Enter your secure municipal workspace or explore using role-based demo profiles.
+              Select an instant demo role to enter the workspace immediately.
             </p>
           </div>
 
           {error && (
-            <div className="p-3.5 bg-[#1F1010] border border-[#3A1818] rounded-md text-xs text-red-300 flex items-start gap-2.5">
+            <div className="p-3.5 bg-[#1F1010] border border-[#3A1818] rounded-md text-xs text-red-300 flex items-start gap-2.5 animate-in fade-in">
               <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
               <div className="leading-tight">{error}</div>
             </div>
           )}
 
-          {/* Primary Action: Google OAuth with Supabase */}
+          {/* Primary Action: Google OAuth Button */}
           <div className="space-y-3">
             <button
               onClick={handleGoogleLogin}
-              disabled={loading}
-              className="w-full py-3.5 px-4 bg-[#111111] hover:bg-[#181818] border border-[#222222] rounded-md flex items-center justify-center gap-3 active:scale-[0.99] transition-all cursor-pointer text-white font-medium text-xs shadow-sm disabled:opacity-50"
+              disabled={authLoading}
+              className="w-full py-3 px-4 bg-[#111111] hover:bg-[#181818] border border-[#222222] rounded-md flex items-center justify-center gap-3 active:scale-[0.99] transition-all cursor-pointer text-white font-medium text-xs shadow-sm disabled:opacity-50"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -154,29 +172,32 @@ export const LoginPage: React.FC = () => {
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
                 />
               </svg>
-              <span>Sign in with Google (Supabase Auth)</span>
+              <span>{isSupabaseConnected ? 'Sign in with Google' : 'Google sign-in requires configuration'}</span>
             </button>
           </div>
 
           {/* Elegant Divider */}
-          <div className="flex items-center gap-4 py-2">
+          <div className="flex items-center gap-4 py-1">
             <div className="h-[1px] flex-grow bg-[#1F1F1F]" />
-            <span className="text-[9px] text-[#555555] uppercase tracking-[0.3em] font-bold">
-              or instant demo roles
+            <span className="text-[9px] text-[#555555] uppercase tracking-[0.25em] font-bold">
+              Instant Demo Access
             </span>
             <div className="h-[1px] flex-grow bg-[#1F1F1F]" />
           </div>
 
-          {/* Demo Roles Container */}
-          <div className="space-y-2.5">
+          {/* Demo Roles Container (4 Deterministic Roles) */}
+          <div className="space-y-2">
+            
+            {/* 1. SUPER_ADMIN */}
             <button
-              onClick={() => loginDemoUser('SUPER_ADMIN')}
-              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-[#3ECF8E]/40 rounded-md transition-all group cursor-pointer"
+              onClick={() => handleDemoLogin('SUPER_ADMIN')}
+              disabled={Boolean(signingInRole)}
+              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-[#3ECF8E]/40 rounded-md transition-all group cursor-pointer disabled:opacity-50"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded bg-[#1A1A1A] flex items-center justify-center text-[#3ECF8E]">
-                    <ShieldCheck className="w-3.5 h-3.5" />
+                  <div className="w-7 h-7 rounded bg-[#1A1A1A] flex items-center justify-center text-[#3ECF8E] border border-[#262626]">
+                    <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-white group-hover:text-[#3ECF8E] transition-colors">
@@ -185,66 +206,95 @@ export const LoginPage: React.FC = () => {
                     <div className="text-[10px] text-[#666666]">State IT & Revenue Commissioner</div>
                   </div>
                 </div>
-                <span className="text-[9px] font-mono text-[#555555] group-hover:text-white uppercase tracking-wider">
-                  Select
+                <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded bg-[#161616] group-hover:bg-[#3ECF8E] text-[#888888] group-hover:text-black transition-colors uppercase tracking-wider">
+                  {signingInRole === 'SUPER_ADMIN' ? 'Entering...' : 'Enter'}
                 </span>
               </div>
             </button>
 
+            {/* 2. ANALYST */}
             <button
-              onClick={() => loginDemoUser('GIS_ANALYST')}
-              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-[#3ECF8E]/40 rounded-md transition-all group cursor-pointer"
+              onClick={() => handleDemoLogin('ANALYST')}
+              disabled={Boolean(signingInRole)}
+              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-blue-500/40 rounded-md transition-all group cursor-pointer disabled:opacity-50"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded bg-[#1A1A1A] flex items-center justify-center text-blue-400">
-                    <Layers className="w-3.5 h-3.5" />
+                  <div className="w-7 h-7 rounded bg-[#1A1A1A] flex items-center justify-center text-blue-400 border border-[#262626]">
+                    <Layers className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#3ECF8E] transition-colors">
-                      GIS Spatial Analyst
+                    <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors">
+                      GIS Analyst
                     </div>
-                    <div className="text-[10px] text-[#666666]">Mylapore & Chennai Central Division</div>
+                    <div className="text-[10px] text-[#666666]">Spatial Mismatch & Cadastral Reconciliation</div>
                   </div>
                 </div>
-                <span className="text-[9px] font-mono text-[#555555] group-hover:text-white uppercase tracking-wider">
-                  Select
+                <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded bg-[#161616] group-hover:bg-blue-500 text-[#888888] group-hover:text-white transition-colors uppercase tracking-wider">
+                  {signingInRole === 'ANALYST' ? 'Entering...' : 'Enter'}
                 </span>
               </div>
             </button>
 
+            {/* 3. FIELD_OFFICER */}
             <button
-              onClick={() => loginDemoUser('FIELD_OFFICER')}
-              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-[#3ECF8E]/40 rounded-md transition-all group cursor-pointer"
+              onClick={() => handleDemoLogin('FIELD_OFFICER')}
+              disabled={Boolean(signingInRole)}
+              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-amber-500/40 rounded-md transition-all group cursor-pointer disabled:opacity-50"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded bg-[#1A1A1A] flex items-center justify-center text-amber-400">
-                    <User className="w-3.5 h-3.5" />
+                  <div className="w-7 h-7 rounded bg-[#1A1A1A] flex items-center justify-center text-amber-400 border border-[#262626]">
+                    <User className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-[#3ECF8E] transition-colors">
-                      Field Surveyor Officer
+                    <div className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors">
+                      Field Officer
                     </div>
                     <div className="text-[10px] text-[#666666]">Mobile GPS Ground Verification Unit</div>
                   </div>
                 </div>
-                <span className="text-[9px] font-mono text-[#555555] group-hover:text-white uppercase tracking-wider">
-                  Select
+                <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded bg-[#161616] group-hover:bg-amber-500 text-[#888888] group-hover:text-black transition-colors uppercase tracking-wider">
+                  {signingInRole === 'FIELD_OFFICER' ? 'Entering...' : 'Enter'}
                 </span>
               </div>
             </button>
+
+            {/* 4. VIEWER */}
+            <button
+              onClick={() => handleDemoLogin('VIEWER')}
+              disabled={Boolean(signingInRole)}
+              className="w-full text-left p-3 bg-[#111111] hover:bg-[#161616] border border-[#1F1F1F] hover:border-purple-500/40 rounded-md transition-all group cursor-pointer disabled:opacity-50"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded bg-[#1A1A1A] flex items-center justify-center text-purple-400 border border-[#262626]">
+                    <Eye className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-white group-hover:text-purple-400 transition-colors">
+                      Viewer / Auditor
+                    </div>
+                    <div className="text-[10px] text-[#666666]">Read-Only Audits, Ledgers & Reports</div>
+                  </div>
+                </div>
+                <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded bg-[#161616] group-hover:bg-purple-500 text-[#888888] group-hover:text-white transition-colors uppercase tracking-wider">
+                  {signingInRole === 'VIEWER' ? 'Entering...' : 'Enter'}
+                </span>
+              </div>
+            </button>
+
           </div>
 
           {/* Footer Security Badges */}
-          <div className="pt-4 border-t border-[#1F1F1F] flex items-center justify-between text-[10px] text-[#666666]">
+          <div className="pt-3 border-t border-[#1F1F1F] flex items-center justify-between text-[10px] text-[#666666]">
             <div className="flex items-center gap-1.5">
               <Lock className="w-3 h-3 text-[#555555]" />
               <span>TLS 1.3 End-to-End</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#3ECF8E]" />
-              <span>Supabase RBAC Active</span>
+              <span>RBAC Engine Active</span>
             </div>
           </div>
 

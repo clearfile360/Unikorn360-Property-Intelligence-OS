@@ -183,23 +183,27 @@ export function App() {
 
             {/* User Profile Pill */}
             <div className="flex items-center gap-2.5 pl-2 border-l border-[#1F1F1F]">
-              {user.avatar_url ? (
-                <img src={user.avatar_url} alt={user.full_name} className="w-7 h-7 rounded-full border border-[#222222]" />
+              {(user.avatar_url || user.avatarUrl) ? (
+                <img 
+                  src={user.avatar_url || user.avatarUrl} 
+                  alt={user.full_name || user.name || 'User'} 
+                  className="w-7 h-7 rounded-full border border-[#222222] object-cover" 
+                />
               ) : (
                 <div className="w-7 h-7 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center font-bold text-xs text-white">
-                  {user.full_name.charAt(0)}
+                  {(user.full_name || user.name || 'U').charAt(0)}
                 </div>
               )}
 
               <div className="hidden md:block text-left">
-                <div className="text-xs font-bold text-white truncate max-w-[120px]">{user.full_name}</div>
+                <div className="text-xs font-bold text-white truncate max-w-[120px]">{user.full_name || user.name}</div>
                 <div className="text-[9px] font-mono text-[#666666] uppercase tracking-wider">{user.role}</div>
               </div>
 
               <button
                 onClick={logout}
-                title="Sign Out"
-                className="p-1.5 text-[#666666] hover:text-red-400 rounded-md hover:bg-[#161616] transition"
+                title="Sign Out to Demo Login"
+                className="p-1.5 text-[#666666] hover:text-red-400 rounded-md hover:bg-[#161616] transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>

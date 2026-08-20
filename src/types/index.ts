@@ -4,9 +4,11 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  full_name?: string;
   role: Role;
   organizationId: string;
   avatarUrl?: string;
+  avatar_url?: string;
 }
 
 export interface Organization {
