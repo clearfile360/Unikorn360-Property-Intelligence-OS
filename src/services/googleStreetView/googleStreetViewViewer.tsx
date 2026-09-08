@@ -170,29 +170,29 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
 
   return (
     <div 
-      className={`relative bg-[#0F0F0F] rounded-xl border border-[#222222] overflow-hidden flex flex-col transition-all ${
-        isFullscreen ? 'fixed inset-4 z-50 shadow-2xl border-[#3ECF8E]' : ''
+      className={`relative bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col transition-all shadow-lg ${
+        isFullscreen ? 'fixed inset-4 z-50 shadow-2xl border-teal-500 ring-2 ring-teal-500/20' : ''
       }`}
       style={{ height: isFullscreen ? 'calc(100vh - 2rem)' : height }}
     >
       {/* Top Street View Control Bar */}
-      <div className="bg-[#141414] border-b border-[#222222] px-4 py-2.5 flex items-center justify-between z-10">
+      <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between z-10">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-semibold text-white">Google Street View</span>
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-xs font-bold text-slate-900">Google Street View</span>
           </div>
 
           {metadata?.date && (
-            <div className="flex items-center gap-1 text-[11px] text-[#A0A0A0] bg-[#1C1C1C] px-2 py-0.5 rounded border border-[#282828]">
-              <Calendar className="w-3 h-3 text-[#3ECF8E]" />
+            <div className="flex items-center gap-1 text-[11px] text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-xs">
+              <Calendar className="w-3 h-3 text-teal-600" />
               <span>Imagery Date: {metadata.date}</span>
             </div>
           )}
 
           {metadata?.distance_meters !== undefined && (
-            <div className="hidden sm:flex items-center gap-1 text-[11px] text-[#A0A0A0] bg-[#1C1C1C] px-2 py-0.5 rounded border border-[#282828]">
-              <MapPin className="w-3 h-3 text-blue-400" />
+            <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-xs">
+              <MapPin className="w-3 h-3 text-blue-600" />
               <span>Pano Offset: ~{metadata.distance_meters}m</span>
             </div>
           )}
@@ -200,17 +200,17 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
 
         <div className="flex items-center gap-2">
           {/* POV Indicators & Quick Controls */}
-          <div className="hidden md:flex items-center gap-1.5 bg-[#1C1C1C] px-2.5 py-1 rounded text-[11px] font-mono text-[#D0D0D0] border border-[#282828]">
-            <Compass className="w-3 h-3 text-[#3ECF8E]" />
+          <div className="hidden md:flex items-center gap-1.5 bg-white px-2.5 py-1 rounded text-[11px] font-mono text-slate-800 border border-slate-200 shadow-xs">
+            <Compass className="w-3 h-3 text-teal-600" />
             <span>{heading}°</span>
-            <span className="text-[#555555]">|</span>
+            <span className="text-slate-300">|</span>
             <span>Pitch: {pitch}°</span>
           </div>
 
           <button
             onClick={() => handleRotate(-45)}
             title="Rotate Left 45°"
-            className="p-1.5 rounded bg-[#1C1C1C] hover:bg-[#282828] text-[#A0A0A0] hover:text-white border border-[#282828] text-xs transition cursor-pointer"
+            className="p-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs transition cursor-pointer shadow-xs"
           >
             ↺ 45°
           </button>
@@ -218,7 +218,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
           <button
             onClick={() => handleRotate(45)}
             title="Rotate Right 45°"
-            className="p-1.5 rounded bg-[#1C1C1C] hover:bg-[#282828] text-[#A0A0A0] hover:text-white border border-[#282828] text-xs transition cursor-pointer"
+            className="p-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs transition cursor-pointer shadow-xs"
           >
             ↻ 45°
           </button>
@@ -226,7 +226,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
           <button
             onClick={handleResetPOV}
             title="Reset Camera View"
-            className="p-1.5 rounded bg-[#1C1C1C] hover:bg-[#282828] text-[#A0A0A0] hover:text-white border border-[#282828] text-xs transition cursor-pointer"
+            className="p-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs transition cursor-pointer shadow-xs"
           >
             <RotateCw className="w-3.5 h-3.5" />
           </button>
@@ -234,7 +234,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
             title={isFullscreen ? 'Exit Fullscreen' : 'Expand Fullscreen'}
-            className="p-1.5 rounded bg-[#1C1C1C] hover:bg-[#282828] text-[#A0A0A0] hover:text-white border border-[#282828] text-xs transition cursor-pointer"
+            className="p-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs transition cursor-pointer shadow-xs"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -242,7 +242,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1.5 rounded bg-[#1C1C1C] hover:bg-red-950/40 text-[#A0A0A0] hover:text-red-400 border border-[#282828] text-xs transition cursor-pointer"
+              className="p-1.5 rounded bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 text-xs transition cursor-pointer shadow-xs"
               title="Close Street View"
             >
               <X className="w-3.5 h-3.5" />
@@ -257,24 +257,24 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
 
         {/* Loading Overlay */}
         {isLoading && (
-          <div className="absolute inset-0 bg-[#0F0F0F]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white z-20">
-            <Loader2 className="w-8 h-8 text-[#3ECF8E] animate-spin" />
-            <div className="text-xs font-semibold">Loading Street View Panorama...</div>
-            <div className="text-[11px] text-[#888888] font-mono">Position: {latitude}, {longitude}</div>
+          <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-slate-900 z-20">
+            <Loader2 className="w-8 h-8 text-teal-600 animate-spin" />
+            <div className="text-xs font-bold">Loading Street View Panorama...</div>
+            <div className="text-[11px] text-slate-600 font-mono">Position: {latitude}, {longitude}</div>
           </div>
         )}
 
         {/* Error / Key Missing Overlay */}
         {error && !isLoading && (
-          <div className="absolute inset-0 bg-[#0F0F0F] p-6 flex flex-col items-center justify-center text-center gap-3 z-20">
-            <div className="w-12 h-12 rounded-full bg-amber-950/40 border border-amber-800/60 flex items-center justify-center text-amber-400">
+          <div className="absolute inset-0 bg-slate-50 p-6 flex flex-col items-center justify-center text-center gap-3 z-20">
+            <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shadow-sm">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-semibold text-white">Street View Unavailable</h4>
-            <p className="text-xs text-[#A0A0A0] max-w-md leading-relaxed">
+            <h4 className="text-sm font-bold text-slate-900">Street View Unavailable</h4>
+            <p className="text-xs text-slate-600 max-w-md leading-relaxed">
               {error}
             </p>
-            <div className="p-3 bg-[#161616] rounded-lg border border-[#242424] text-[11px] text-[#888888] max-w-md font-mono text-left">
+            <div className="p-3 bg-white rounded-lg border border-slate-200 text-[11px] text-slate-600 max-w-md font-mono text-left shadow-xs">
               <div>• Coordinate: {latitude}, {longitude}</div>
               <div>• Solution Attribution: gmp_mcp_codeassist_v1_aistudio</div>
               <div>• Status: Optional Module</div>
@@ -282,7 +282,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
             {onClose && (
               <button
                 onClick={onClose}
-                className="mt-2 px-4 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2A2A2A] text-white text-xs font-semibold transition cursor-pointer"
+                className="mt-2 px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-md transition cursor-pointer"
               >
                 Return to Satellite Basemap
               </button>
@@ -292,7 +292,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
       </div>
 
       {/* Footer Attribution Bar */}
-      <div className="bg-[#111111] border-t border-[#222222] px-4 py-1.5 flex items-center justify-between text-[10px] text-[#777777] z-10">
+      <div className="bg-slate-50 border-t border-slate-200 px-4 py-1.5 flex items-center justify-between text-[10px] text-slate-500 z-10">
         <div className="flex items-center gap-2">
           <span>{metadata?.copyright || '© Google'}</span>
           <span>•</span>
@@ -304,7 +304,7 @@ export const GoogleStreetViewViewer: React.FC<GoogleStreetViewViewerProps> = ({
             href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${latitude},${longitude}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 hover:text-white transition"
+            className="flex items-center gap-1 hover:text-slate-900 text-teal-700 font-semibold transition"
           >
             <span>Open in Google Maps</span>
             <ExternalLink className="w-2.5 h-2.5" />

@@ -806,7 +806,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
   return (
     <div 
       ref={mapWrapperRef} 
-      className={`relative w-full rounded-xl overflow-hidden border border-[#222222] shadow-2xl bg-[#0a0a0a] select-none flex flex-col font-sans ${className}`} 
+      className={`relative w-full rounded-xl overflow-hidden border border-slate-200 shadow-md bg-slate-100 select-none flex flex-col font-sans ${className}`} 
       style={{ height }}
     >
       {/* ── TOP GIS NAVIGATION & CONTROL BAR ── */}
@@ -817,40 +817,40 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           
           {/* Administrative Hierarchy Dropdowns */}
           {showAdminNavigation && (
-            <div className="hidden lg:flex items-center gap-1.5 bg-[#121212]/95 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-[#262626] shadow-lg text-xs">
-              <Compass className="w-3.5 h-3.5 text-[#3ECF8E] flex-shrink-0" />
+            <div className="hidden lg:flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-slate-200 shadow-md text-xs">
+              <Compass className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
               
               {/* District */}
               <select
                 value={selectedDistrictLgd}
                 onChange={(e) => handleDistrictChange(e.target.value)}
-                className="bg-[#1A1A1A] text-white rounded px-2 py-0.5 border border-[#333333] focus:outline-none focus:border-[#3ECF8E] text-[11px] font-medium cursor-pointer"
+                className="bg-slate-50 text-slate-800 rounded-lg px-2 py-0.5 border border-slate-200 focus:outline-none focus:border-teal-500 text-[11px] font-medium cursor-pointer"
               >
                 {TN_ADMIN_DATA.map(d => (
                   <option key={d.lgd_code} value={d.lgd_code}>{d.district_name}</option>
                 ))}
               </select>
 
-              <span className="text-[#555555]">/</span>
+              <span className="text-slate-300">/</span>
 
               {/* Taluk */}
               <select
                 value={selectedTalukLgd}
                 onChange={(e) => handleTalukChange(e.target.value)}
-                className="bg-[#1A1A1A] text-white rounded px-2 py-0.5 border border-[#333333] focus:outline-none focus:border-[#3ECF8E] text-[11px] font-medium cursor-pointer"
+                className="bg-slate-50 text-slate-800 rounded-lg px-2 py-0.5 border border-slate-200 focus:outline-none focus:border-teal-500 text-[11px] font-medium cursor-pointer"
               >
                 {talukOptions.map(t => (
                   <option key={t.lgd_code} value={t.lgd_code}>{t.taluk_name}</option>
                 ))}
               </select>
 
-              <span className="text-[#555555]">/</span>
+              <span className="text-slate-300">/</span>
 
               {/* Village */}
               <select
                 value={selectedVillageLgd}
                 onChange={(e) => handleVillageChange(e.target.value)}
-                className="bg-[#1A1A1A] text-white rounded px-2 py-0.5 border border-[#333333] focus:outline-none focus:border-[#3ECF8E] text-[11px] font-medium cursor-pointer max-w-[130px] truncate"
+                className="bg-slate-50 text-slate-800 rounded-lg px-2 py-0.5 border border-slate-200 focus:outline-none focus:border-teal-500 text-[11px] font-medium cursor-pointer max-w-[130px] truncate"
               >
                 {villageOptions.map(v => (
                   <option key={v.lgd_code} value={v.lgd_code}>{v.village_name}</option>
@@ -860,14 +860,14 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           )}
 
           {/* Location / Coordinate Search Omnibox */}
-          <form onSubmit={handleLocationSearch} className="flex items-center bg-[#121212]/95 backdrop-blur-md rounded-lg shadow-lg border border-[#262626] px-2.5 py-1.5 w-64 max-w-full">
-            <Search className="w-3.5 h-3.5 text-[#777777] mr-2 flex-shrink-0" />
+          <form onSubmit={handleLocationSearch} className="flex items-center bg-white/95 backdrop-blur-md rounded-xl shadow-md border border-slate-200 px-2.5 py-1.5 w-64 max-w-full">
+            <Search className="w-3.5 h-3.5 text-slate-400 mr-2 flex-shrink-0" />
             <input
               type="text"
               placeholder="Search lat, lon or ward name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-xs text-white placeholder-[#666666] focus:outline-none bg-transparent"
+              className="w-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent font-medium"
             />
           </form>
         </div>
@@ -882,10 +882,10 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
               setShowLayerPanel(false);
             }}
             title="Basemap System"
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-lg transition border cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold shadow-md transition border cursor-pointer ${
               showBasemapSelector
-                ? 'bg-[#3ECF8E] text-black border-[#3ECF8E]'
-                : 'bg-[#121212]/95 text-white hover:bg-[#1C1C1C] border-[#262626]'
+                ? 'bg-teal-600 text-white border-teal-600'
+                : 'bg-white/95 text-slate-700 hover:bg-slate-50 border-slate-200'
             }`}
           >
             <MapIcon className="w-3.5 h-3.5" />
@@ -901,10 +901,10 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
               setShowBasemapSelector(false);
             }}
             title="TNGIS Overlay Layers"
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-lg transition border cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold shadow-md transition border cursor-pointer ${
               showLayerPanel
-                ? 'bg-[#3ECF8E] text-black border-[#3ECF8E]'
-                : 'bg-[#121212]/95 text-white hover:bg-[#1C1C1C] border-[#262626]'
+                ? 'bg-teal-600 text-white border-teal-600'
+                : 'bg-white/95 text-slate-700 hover:bg-slate-50 border-slate-200'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -914,14 +914,14 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           </button>
 
           {/* Measurement Tools Dropdown */}
-          <div className="flex items-center bg-[#121212]/95 backdrop-blur-md rounded-lg border border-[#262626] shadow-lg p-0.5">
+          <div className="flex items-center bg-white/95 backdrop-blur-md rounded-xl border border-slate-200 shadow-md p-0.5">
             <button
               onClick={() => measureMode === 'DISTANCE' ? cancelMeasurement() : startMeasurement('DISTANCE')}
               title="Measure Distance"
-              className={`p-1.5 rounded text-xs transition cursor-pointer ${
+              className={`p-1.5 rounded-lg text-xs transition cursor-pointer ${
                 measureMode === 'DISTANCE'
-                  ? 'bg-[#F59E0B] text-black font-bold'
-                  : 'text-[#999999] hover:text-white hover:bg-[#1E1E1E]'
+                  ? 'bg-amber-500 text-white font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <Ruler className="w-3.5 h-3.5" />
@@ -929,10 +929,10 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
             <button
               onClick={() => measureMode === 'AREA' ? cancelMeasurement() : startMeasurement('AREA')}
               title="Measure Area"
-              className={`p-1.5 rounded text-xs transition cursor-pointer ${
+              className={`p-1.5 rounded-lg text-xs transition cursor-pointer ${
                 measureMode === 'AREA'
-                  ? 'bg-[#F59E0B] text-black font-bold'
-                  : 'text-[#999999] hover:text-white hover:bg-[#1E1E1E]'
+                  ? 'bg-amber-500 text-white font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <Square className="w-3.5 h-3.5" />
@@ -943,7 +943,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           <button
             onClick={toggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Map'}
-            className="p-1.5 bg-[#121212]/95 hover:bg-[#1C1C1C] rounded-lg shadow-lg border border-[#262626] text-white transition cursor-pointer"
+            className="p-1.5 bg-white/95 hover:bg-slate-50 rounded-xl shadow-md border border-slate-200 text-slate-700 transition cursor-pointer"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -952,29 +952,29 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
 
       {/* ── SEARCH FEEDBACK BANNER ── */}
       {searchFeedback && (
-        <div className="absolute top-14 left-3 z-10 bg-[#161616]/95 text-xs text-[#3ECF8E] px-3 py-1 rounded-md border border-[#262626] shadow-md flex items-center gap-2 animate-in fade-in">
+        <div className="absolute top-14 left-3 z-10 bg-white/95 text-xs text-teal-800 font-semibold px-3 py-1.5 rounded-lg border border-teal-200 shadow-md flex items-center gap-2 animate-in fade-in">
           <span>{searchFeedback}</span>
-          <button onClick={() => setSearchFeedback(null)} className="text-[#777777] hover:text-white ml-1">✕</button>
+          <button onClick={() => setSearchFeedback(null)} className="text-slate-400 hover:text-slate-700 ml-1">✕</button>
         </div>
       )}
 
       {/* ── MEASUREMENT ACTIVE STATUS BAR ── */}
       {measureMode !== 'NONE' && (
-        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 bg-[#1A1505]/95 border border-[#F59E0B]/60 text-[#F59E0B] px-4 py-2 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-3 text-xs animate-in slide-in-from-top-2">
-          <div className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 bg-amber-50/95 border border-amber-300 text-amber-900 px-4 py-2 rounded-xl shadow-xl backdrop-blur-md flex items-center gap-3 text-xs animate-in slide-in-from-top-2">
+          <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
           <div className="font-semibold">{measureResultText}</div>
           <div className="flex items-center gap-1.5 ml-2">
             {measurePoints.length > 0 && (
               <button
                 onClick={() => setMeasurePoints([])}
-                className="px-2 py-0.5 rounded bg-[#2E2005] hover:bg-[#3E2B05] text-[#F59E0B] text-[10px] font-mono border border-[#F59E0B]/40 cursor-pointer"
+                className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-mono border border-amber-300 cursor-pointer"
               >
                 Clear
               </button>
             )}
             <button
               onClick={cancelMeasurement}
-              className="px-2 py-0.5 rounded bg-[#F59E0B] hover:bg-[#D97706] text-black text-[10px] font-bold cursor-pointer"
+              className="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold cursor-pointer"
             >
               Done
             </button>
@@ -984,13 +984,13 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
 
       {/* ── BASEMAP SELECTION MODAL DRAWER ── */}
       {showBasemapSelector && (
-        <div className="absolute top-14 right-3 z-30 w-80 bg-[#121212]/95 backdrop-blur-md rounded-xl shadow-2xl border border-[#2A2A2A] p-4 animate-in fade-in">
-          <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#222222]">
+        <div className="absolute top-14 right-3 z-30 w-80 bg-white/98 backdrop-blur-md rounded-xl shadow-2xl border border-slate-200 p-4 animate-in fade-in">
+          <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
             <div className="flex items-center gap-2">
-              <MapIcon className="w-4 h-4 text-[#3ECF8E]" />
-              <h4 className="text-xs font-bold text-white uppercase tracking-wider">Basemap Provider</h4>
+              <MapIcon className="w-4 h-4 text-teal-600" />
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Basemap Provider</h4>
             </div>
-            <button onClick={() => setShowBasemapSelector(false)} className="text-xs text-[#777777] hover:text-white cursor-pointer">
+            <button onClick={() => setShowBasemapSelector(false)} className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">
               ✕
             </button>
           </div>
@@ -1007,62 +1007,62 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
                   }}
                   className={`p-2.5 rounded-lg border transition cursor-pointer flex items-start gap-3 ${
                     isSelected
-                      ? 'bg-[#1C2E22] border-[#3ECF8E] text-white ring-1 ring-[#3ECF8E]'
-                      : 'bg-[#181818] border-[#262626] text-[#BBBBBB] hover:bg-[#202020] hover:text-white'
+                      ? 'bg-teal-50 border-teal-500 text-slate-900 ring-1 ring-teal-500'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <div className="w-12 h-12 rounded bg-[#2A2A2A] overflow-hidden flex-shrink-0 border border-[#333333]">
+                  <div className="w-12 h-12 rounded bg-slate-200 overflow-hidden flex-shrink-0 border border-slate-300">
                     {bm.thumbnailUrl ? (
                       <img src={bm.thumbnailUrl} alt={bm.name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#666666]">MAP</div>
+                      <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-slate-500">MAP</div>
                     )}
                   </div>
                   <div className="flex-grow">
                     <div className="flex items-center justify-between">
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                         <span>{bm.name}</span>
                         {bm.id === 'SATELLITE' && (
-                          <span className="text-[9px] font-mono bg-[#3ECF8E]/20 text-[#3ECF8E] px-1 rounded">DEFAULT</span>
+                          <span className="text-[9px] font-mono bg-teal-100 text-teal-800 px-1 rounded font-bold">DEFAULT</span>
                         )}
                       </div>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-[#3ECF8E]" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-teal-600" />}
                     </div>
-                    <div className="text-[10px] text-[#888888] leading-tight mt-1 line-clamp-2">{bm.description}</div>
+                    <div className="text-[10px] text-slate-500 leading-tight mt-1 line-clamp-2">{bm.description}</div>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-[#222222] text-[10px] text-[#666666] flex items-center gap-1.5">
-            <Info className="w-3 h-3 text-[#3ECF8E] flex-shrink-0" />
-            <span>BasemapProvider abstraction active. Future authorized TNGIS WMS/WMTS endpoints can be registered directly.</span>
+          <div className="mt-3 pt-2.5 border-t border-slate-200 text-[10px] text-slate-500 flex items-center gap-1.5">
+            <Info className="w-3 h-3 text-teal-600 flex-shrink-0" />
+            <span>BasemapProvider abstraction active. Authorized TNGIS WMS/WMTS endpoints can be registered directly.</span>
           </div>
         </div>
       )}
 
       {/* ── TNGIS GIS OVERLAY LAYERS DRAWER ── */}
       {showLayerPanel && (
-        <div className="absolute top-14 right-3 z-30 w-88 max-w-[calc(100vw-2rem)] bg-[#121212]/95 backdrop-blur-md rounded-xl shadow-2xl border border-[#2A2A2A] p-4 animate-in fade-in">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#222222]">
+        <div className="absolute top-14 right-3 z-30 w-88 max-w-[calc(100vw-2rem)] bg-white/98 backdrop-blur-md rounded-xl shadow-2xl border border-slate-200 p-4 animate-in fade-in">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#3ECF8E]" />
-              <h4 className="text-xs font-bold text-white uppercase tracking-wider">TNGIS Spatial Overlays</h4>
+              <Layers className="w-4 h-4 text-teal-600" />
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">TNGIS Spatial Overlays</h4>
             </div>
-            <button onClick={() => setShowLayerPanel(false)} className="text-xs text-[#777777] hover:text-white cursor-pointer">
+            <button onClick={() => setShowLayerPanel(false)} className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">
               ✕
             </button>
           </div>
 
           {/* Layer Panel Tabs */}
-          <div className="flex items-center gap-2 mb-3 bg-[#181818] p-1 rounded-lg border border-[#262626]">
+          <div className="flex items-center gap-2 mb-3 bg-slate-100 p-1 rounded-lg border border-slate-200">
             <button
               onClick={() => setActiveLayerTab('VISIBILITY')}
               className={`flex-1 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
                 activeLayerTab === 'VISIBILITY'
-                  ? 'bg-[#2A2A2A] text-white shadow-sm'
-                  : 'text-[#888888] hover:text-white'
+                  ? 'bg-white text-teal-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Layer Visibility & Opacity
@@ -1071,8 +1071,8 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
               onClick={() => setActiveLayerTab('METADATA')}
               className={`flex-1 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
                 activeLayerTab === 'METADATA'
-                  ? 'bg-[#2A2A2A] text-white shadow-sm'
-                  : 'text-[#888888] hover:text-white'
+                  ? 'bg-white text-teal-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Source & Metadata
@@ -1085,7 +1085,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
               const opacity = layer.opacity ?? 0.85;
 
               return (
-                <div key={layer.layer_id} className="p-2.5 rounded-lg bg-[#181818] border border-[#262626] text-xs">
+                <div key={layer.layer_id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2">
                       <input
@@ -1098,23 +1098,23 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
                           setGisLayers(updated);
                           saveGISLayers(updated);
                         }}
-                        className="mt-0.5 rounded text-[#3ECF8E] focus:ring-0 focus:outline-none cursor-pointer"
+                        className="mt-0.5 rounded text-teal-600 focus:ring-0 focus:outline-none cursor-pointer"
                       />
                       <div>
-                        <div className="font-semibold text-white flex items-center gap-1.5">
+                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           <span>{layer.layer_name}</span>
-                          <span className="text-[9px] font-mono text-[#3ECF8E] bg-[#122A1E] px-1 rounded">
+                          <span className="text-[9px] font-mono text-teal-800 bg-teal-50 border border-teal-200 px-1 rounded font-bold">
                             {layer.category}
                           </span>
                         </div>
-                        <div className="text-[10px] text-[#888888] leading-tight mt-0.5">{layer.description}</div>
+                        <div className="text-[10px] text-slate-500 leading-tight mt-0.5">{layer.description}</div>
                       </div>
                     </div>
                   </div>
 
                   {activeLayerTab === 'VISIBILITY' ? (
-                    <div className="mt-2.5 pt-2 border-t border-[#222222] flex items-center justify-between gap-3">
-                      <span className="text-[10px] text-[#777777] font-mono">Opacity: {Math.round(opacity * 100)}%</span>
+                    <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between gap-3">
+                      <span className="text-[10px] text-slate-500 font-mono">Opacity: {Math.round(opacity * 100)}%</span>
                       <input
                         type="range"
                         min="0.1"
@@ -1129,17 +1129,17 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
                           setGisLayers(updated);
                           saveGISLayers(updated);
                         }}
-                        className="w-28 accent-[#3ECF8E] cursor-pointer"
+                        className="w-28 accent-teal-600 cursor-pointer"
                       />
                     </div>
                   ) : (
-                    <div className="mt-2 pt-2 border-t border-[#222222] space-y-1 text-[10px] font-mono">
-                      <div className="text-[#AAAAAA]">
-                        Source: <span className="text-[#3ECF8E]">{layer.source || 'TNGIS Infrastructure'}</span>
+                    <div className="mt-2 pt-2 border-t border-slate-200 space-y-1 text-[10px] font-mono">
+                      <div className="text-slate-600">
+                        Source: <span className="text-teal-700 font-bold">{layer.source || 'TNGIS Infrastructure'}</span>
                       </div>
-                      <div className="text-[#888888] flex items-center justify-between">
+                      <div className="text-slate-500 flex items-center justify-between">
                         <span>Updated: {layer.last_updated || '2026-06-01'}</span>
-                        <span className="text-emerald-400">Status: {layer.status || 'ACTIVE'}</span>
+                        <span className="text-emerald-700 font-bold">Status: {layer.status || 'ACTIVE'}</span>
                       </div>
                     </div>
                   )}
@@ -1148,7 +1148,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
             })}
           </div>
 
-          <div className="mt-3 pt-2 border-t border-[#222222] flex items-center justify-between text-[10px] text-[#666666]">
+          <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500">
             <span>Layer Registry: {gisLayers.length} Authorized</span>
             <button
               onClick={() => {
@@ -1156,7 +1156,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
                 setGisLayers(updated);
                 saveGISLayers(updated);
               }}
-              className="text-[#3ECF8E] hover:underline cursor-pointer"
+              className="text-teal-700 font-bold hover:underline cursor-pointer"
             >
               Reset Overlays
             </button>
@@ -1168,8 +1168,8 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
       <div ref={mapContainerRef} className="w-full h-full z-0 flex-grow" />
 
       {/* ── SATELLITE-FIRST DISCLAIMER BADGE (TOP CENTER) ── */}
-      <div className="absolute top-14 left-1/2 -translate-x-1/2 z-10 hidden xl:flex items-center gap-2 bg-[#000000]/80 backdrop-blur-md px-3 py-1 rounded-full border border-[#222222] text-[10px] text-[#888888]">
-        <Info className="w-3 h-3 text-[#3ECF8E]" />
+      <div className="absolute top-14 left-1/2 -translate-x-1/2 z-10 hidden xl:flex items-center gap-2 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full border border-slate-200 shadow-sm text-[10px] text-slate-600">
+        <Info className="w-3 h-3 text-teal-600" />
         <span>Satellite imagery provides visual footprint context; official boundaries require statutory revenue records.</span>
       </div>
 
@@ -1186,9 +1186,9 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
             }
           }}
           title="Recenter to Active Selection"
-          className="p-2.5 bg-[#121212]/95 hover:bg-[#1C1C1C] rounded-lg shadow-lg border border-[#262626] text-white transition cursor-pointer"
+          className="p-2.5 bg-white/95 hover:bg-slate-50 rounded-xl shadow-md border border-slate-200 text-slate-700 transition cursor-pointer"
         >
-          <Crosshair className="w-4 h-4 text-[#3ECF8E]" />
+          <Crosshair className="w-4 h-4 text-teal-600" />
         </button>
 
         {/* Locate Me (GPS) */}
@@ -1196,9 +1196,9 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           onClick={handleLocateMe}
           disabled={isLocating}
           title="Locate My Position"
-          className="p-2.5 bg-[#121212]/95 hover:bg-[#1C1C1C] rounded-lg shadow-lg border border-[#262626] text-white transition cursor-pointer disabled:opacity-50"
+          className="p-2.5 bg-white/95 hover:bg-slate-50 rounded-xl shadow-md border border-slate-200 text-slate-700 transition cursor-pointer disabled:opacity-50"
         >
-          {isLocating ? <Loader2 className="w-4 h-4 text-[#3ECF8E] animate-spin" /> : <Navigation className="w-4 h-4 text-blue-400" />}
+          {isLocating ? <Loader2 className="w-4 h-4 text-teal-600 animate-spin" /> : <Navigation className="w-4 h-4 text-blue-600" />}
         </button>
 
         {/* Reset to State View */}
@@ -1209,24 +1209,24 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
             }
           }}
           title="Reset View"
-          className="p-2.5 bg-[#121212]/95 hover:bg-[#1C1C1C] rounded-lg shadow-lg border border-[#262626] text-white transition cursor-pointer"
+          className="p-2.5 bg-white/95 hover:bg-slate-50 rounded-xl shadow-md border border-slate-200 text-slate-700 transition cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4 text-[#AAAAAA]" />
+          <RotateCcw className="w-4 h-4 text-slate-500" />
         </button>
 
         {/* Zoom In & Out */}
-        <div className="flex flex-col bg-[#121212]/95 rounded-lg border border-[#262626] shadow-lg overflow-hidden mt-1">
+        <div className="flex flex-col bg-white/95 rounded-xl border border-slate-200 shadow-md overflow-hidden mt-1">
           <button
             onClick={() => mapInstanceRef.current?.zoomIn()}
             title="Zoom In"
-            className="p-2.5 hover:bg-[#1C1C1C] text-white border-b border-[#222222] transition cursor-pointer"
+            className="p-2.5 hover:bg-slate-50 text-slate-700 border-b border-slate-200 transition cursor-pointer"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button
             onClick={() => mapInstanceRef.current?.zoomOut()}
             title="Zoom Out"
-            className="p-2.5 hover:bg-[#1C1C1C] text-white transition cursor-pointer"
+            className="p-2.5 hover:bg-slate-50 text-slate-700 transition cursor-pointer"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -1235,8 +1235,8 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
 
       {/* ── BOTTOM LEFT: LIVE COORDINATE DISPLAY & FOOTER READOUT ── */}
       <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2">
-        <div className="flex items-center gap-2 bg-[#121212]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#262626] shadow-lg text-[11px] font-mono text-[#AAAAAA]">
-          <Globe className="w-3.5 h-3.5 text-[#3ECF8E]" />
+        <div className="flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200 shadow-md text-[11px] font-mono text-slate-700">
+          <Globe className="w-3.5 h-3.5 text-teal-600" />
           <span>
             {cursorCoords
               ? `${cursorCoords.lat.toFixed(5)}° N, ${cursorCoords.lng.toFixed(5)}° E`
@@ -1247,21 +1247,21 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           <button
             onClick={handleCopyCoordinates}
             title="Copy Coordinates"
-            className="p-1 hover:text-white text-[#777777] rounded transition cursor-pointer"
+            className="p-1 hover:text-slate-900 text-slate-400 rounded transition cursor-pointer"
           >
-            {copiedCoords ? <Check className="w-3 h-3 text-[#3ECF8E]" /> : <Copy className="w-3 h-3" />}
+            {copiedCoords ? <Check className="w-3 h-3 text-teal-600" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
 
         {/* Basemap Attribution Badge */}
-        <div className="hidden md:block text-[9px] text-[#555555] font-mono">
+        <div className="hidden md:block text-[9px] text-slate-500 font-mono bg-white/80 px-2 py-1 rounded border border-slate-200 shadow-xs">
           Basemap: {basemaps.find(b => b.id === activeBasemapId)?.name}
         </div>
       </div>
 
       {/* ── DYNAMIC MAP LEGEND (BOTTOM CENTER) ── */}
       {showLegend && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 hidden lg:flex items-center gap-3.5 bg-[#121212]/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-[#262626] shadow-lg text-[11px] text-[#BBBBBB]">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 hidden lg:flex items-center gap-3.5 bg-white/95 backdrop-blur-md px-4 py-1.5 rounded-full border border-slate-200 shadow-md text-[11px] text-slate-700 font-medium">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
             <span>High Priority Anomaly</span>
@@ -1283,38 +1283,38 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
 
       {/* ── INTERACTIVE LOCATION INSPECTOR CARD (CLICKED PIN) ── */}
       {clickedCoord && measureMode === 'NONE' && (
-        <div className="absolute bottom-12 left-3 z-20 max-w-sm w-80 bg-[#121212]/98 backdrop-blur-md rounded-xl shadow-2xl border border-[#3ECF8E]/40 p-4 animate-in fade-in slide-in-from-bottom-2">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#222222]">
+        <div className="absolute bottom-12 left-3 z-20 max-w-sm w-80 bg-white/98 backdrop-blur-md rounded-xl shadow-2xl border border-teal-500/40 p-4 animate-in fade-in slide-in-from-bottom-2">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
             <div className="flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-[#3ECF8E]" />
-              <span className="text-xs font-bold text-white">Selected Location Pin</span>
+              <MapPin className="w-4 h-4 text-teal-600" />
+              <span className="text-xs font-bold text-slate-900">Selected Location Pin</span>
             </div>
             <button
               onClick={() => setClickedCoord(null)}
-              className="text-xs text-[#777777] hover:text-white cursor-pointer"
+              className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               ✕
             </button>
           </div>
 
-          <div className="bg-[#181818] rounded-lg p-2.5 font-mono text-[11px] text-[#BBBBBB] mb-3 space-y-1 border border-[#262626]">
+          <div className="bg-slate-50 rounded-lg p-2.5 font-mono text-[11px] text-slate-700 mb-3 space-y-1 border border-slate-200">
             <div className="flex justify-between">
-              <span className="text-[#777777]">Latitude:</span>
-              <span className="font-semibold text-white">{clickedCoord.lat}</span>
+              <span className="text-slate-500">Latitude:</span>
+              <span className="font-semibold text-slate-900">{clickedCoord.lat}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#777777]">Longitude:</span>
-              <span className="font-semibold text-white">{clickedCoord.lon}</span>
+              <span className="text-slate-500">Longitude:</span>
+              <span className="font-semibold text-slate-900">{clickedCoord.lon}</span>
             </div>
             {isLoadingAttributes ? (
-              <div className="text-[10px] text-[#3ECF8E] flex items-center gap-1 pt-1">
+              <div className="text-[10px] text-teal-700 font-semibold flex items-center gap-1 pt-1">
                 <Loader2 className="w-3 h-3 animate-spin" />
                 <span>Querying TNGIS cadastral attributes...</span>
               </div>
             ) : clickedAttributes ? (
-              <div className="pt-1.5 border-t border-[#222222] text-[10px] space-y-0.5">
-                <div className="text-[#3ECF8E]">Survey No: {clickedAttributes.survey_no || '142/3B'}</div>
-                <div className="text-[#888888]">Classification: {clickedAttributes.land_classification || 'Ryotwari Nanjai'}</div>
+              <div className="pt-1.5 border-t border-slate-200 text-[10px] space-y-0.5">
+                <div className="text-teal-800 font-bold">Survey No: {clickedAttributes.survey_no || '142/3B'}</div>
+                <div className="text-slate-600">Classification: {clickedAttributes.land_classification || 'Ryotwari Nanjai'}</div>
               </div>
             ) : null}
           </div>
@@ -1323,7 +1323,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
             <button
               onClick={handleCreatePropertyAtPoint}
               disabled={isCreatingPin}
-              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#3ECF8E] hover:bg-[#34B87C] text-black text-xs font-bold shadow-lg transition cursor-pointer disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-md transition cursor-pointer disabled:opacity-50"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{isCreatingPin ? 'Creating...' : 'Create Property Intelligence'}</span>
@@ -1334,47 +1334,47 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
 
       {/* ── SELECTED PROPERTY DETAIL POPUP CARD ── */}
       {selectedProperty && (
-        <div className="absolute top-14 left-3 z-20 max-w-sm w-80 bg-[#121212]/98 backdrop-blur-md rounded-xl shadow-2xl border border-blue-500/40 p-4 animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#222222]">
+        <div className="absolute top-14 left-3 z-20 max-w-sm w-80 bg-white/98 backdrop-blur-md rounded-xl shadow-2xl border border-blue-500/40 p-4 animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse" />
-              <span className="text-xs font-bold text-white truncate max-w-[200px]">
+              <span className="text-xs font-bold text-slate-900 truncate max-w-[200px]">
                 {selectedProperty.unikorn_property_id}
               </span>
             </div>
             <button
               onClick={() => onSelectProperty(null as any)}
-              className="text-xs text-[#777777] hover:text-white cursor-pointer"
+              className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               ✕
             </button>
           </div>
 
-          <div className="space-y-1.5 text-xs text-[#CCCCCC] mb-3">
-            <div className="font-semibold text-white truncate">{selectedProperty.owner_name}</div>
-            <div className="text-[11px] text-[#888888] line-clamp-2">{selectedProperty.address}</div>
+          <div className="space-y-1.5 text-xs text-slate-700 mb-3">
+            <div className="font-semibold text-slate-900 truncate">{selectedProperty.owner_name}</div>
+            <div className="text-[11px] text-slate-500 line-clamp-2">{selectedProperty.address}</div>
             
             <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[10px]">
-              <div className="bg-[#181818] p-1.5 rounded border border-[#262626]">
-                <div className="text-[#777777]">Assessment No</div>
-                <div className="text-white font-bold truncate">{selectedProperty.assessment_number}</div>
+              <div className="bg-slate-50 p-1.5 rounded border border-slate-200">
+                <div className="text-slate-500">Assessment No</div>
+                <div className="text-slate-900 font-bold truncate">{selectedProperty.assessment_number}</div>
               </div>
-              <div className="bg-[#181818] p-1.5 rounded border border-[#262626]">
-                <div className="text-[#777777]">Priority Score</div>
+              <div className="bg-slate-50 p-1.5 rounded border border-slate-200">
+                <div className="text-slate-500">Priority Score</div>
                 <div className={`font-bold ${
                   selectedProperty.intelligence_score >= 50 
-                    ? 'text-red-400' 
+                    ? 'text-red-600' 
                     : selectedProperty.intelligence_score >= 30 
-                    ? 'text-amber-400' 
-                    : 'text-emerald-400'
+                    ? 'text-amber-600' 
+                    : 'text-emerald-600'
                 }`}>
                   {selectedProperty.intelligence_score}/100
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-1 text-[10px] font-mono text-[#888888]">
-              <span>Status: <strong className="text-white">{selectedProperty.verification_status}</strong></span>
+            <div className="flex items-center justify-between pt-1 text-[10px] font-mono text-slate-500">
+              <span>Status: <strong className="text-slate-800">{selectedProperty.verification_status}</strong></span>
               <span>{selectedProperty.latitude.toFixed(4)}, {selectedProperty.longitude.toFixed(4)}</span>
             </div>
           </div>
@@ -1382,7 +1382,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
           {onOpenPropertyIntelligence && (
             <button
               onClick={() => onOpenPropertyIntelligence(selectedProperty)}
-              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-lg transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Open Property Intelligence</span>

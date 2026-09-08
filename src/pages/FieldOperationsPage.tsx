@@ -53,26 +53,26 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-5 animate-in fade-in">
+    <div className="p-6 max-w-7xl mx-auto space-y-5 animate-in fade-in text-slate-800">
       
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-[#1F1F1F]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#3ECF8E] bg-[#102518] px-2 py-0.5 rounded border border-emerald-900/50">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">
               Field Operations & Verification
             </span>
-            <span className="text-[11px] font-medium text-[#888888]">
+            <span className="text-[11px] font-medium text-slate-500">
               Mobile GPS Survey Workflow & Ground Truth Certifications
             </span>
           </div>
-          <h1 className="text-3xl font-serif text-white tracking-tight mt-1" style={{ fontFamily: 'Georgia, serif' }}>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
             Field Verification Tasks
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-white bg-[#111111] px-3 py-1.5 rounded-lg border border-[#1F1F1F]">
+          <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
             Active Assigned Tasks: {tasks.length}
           </span>
         </div>
@@ -81,9 +81,9 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Task List */}
-        <div className="bg-[#0C0C0C] rounded-xl border border-[#1F1F1F] p-4 shadow-sm space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-[#1F1F1F]">
-            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">Field Task Queue</h3>
+        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Field Task Queue</h3>
           </div>
 
           <div className="space-y-2.5">
@@ -93,26 +93,26 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
                 onClick={() => setSelectedTask(task)}
                 className={`p-3.5 rounded-xl border cursor-pointer transition ${
                   selectedTask?.id === task.id
-                    ? 'border-[#3ECF8E] bg-[#161616] shadow-sm'
-                    : 'border-[#1F1F1F] hover:border-[#333333] bg-[#111111]'
+                    ? 'border-teal-500 bg-teal-50/50 shadow-xs'
+                    : 'border-slate-200 hover:border-slate-300 bg-slate-50'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-[#3ECF8E]">{task.task_number}</span>
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase ${
-                    task.status === 'VERIFIED' ? 'bg-[#102518] text-[#3ECF8E] border border-emerald-900/50' :
-                    task.status === 'IN_PROGRESS' ? 'bg-[#101C2B] text-blue-400 border border-blue-900/50' :
-                    task.status === 'REJECTED' ? 'bg-[#251010] text-red-400 border border-red-900/50' :
-                    'bg-[#161616] text-[#888888] border border-[#222222]'
+                  <span className="font-mono text-xs font-bold text-teal-700">{task.task_number}</span>
+                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase ${
+                    task.status === 'VERIFIED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                    task.status === 'IN_PROGRESS' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
+                    task.status === 'REJECTED' ? 'bg-red-50 text-red-700 border border-red-200' :
+                    'bg-slate-100 text-slate-600 border border-slate-200'
                   }`}>
                     {task.status}
                   </span>
                 </div>
 
-                <div className="text-xs font-medium text-white mt-1 truncate">{task.property_address}</div>
-                <div className="text-[11px] text-[#888888] mt-0.5 flex items-center gap-1">
+                <div className="text-xs font-medium text-slate-900 mt-1 truncate">{task.property_address}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
                   <span>Assigned to:</span>
-                  <span className="font-medium text-[#D0D0D0]">{task.assigned_to_name}</span>
+                  <span className="font-medium text-slate-700">{task.assigned_to_name}</span>
                 </div>
               </div>
             ))}
@@ -120,22 +120,22 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
         </div>
 
         {/* Task Inspector & Mobile Verification Form */}
-        <div className="lg:col-span-2 bg-[#0C0C0C] rounded-xl border border-[#1F1F1F] p-6 shadow-sm space-y-5">
+        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
           {selectedTask ? (
             <div className="space-y-5">
               
               {/* Task Header */}
-              <div className="flex items-start justify-between pb-3 border-b border-[#1F1F1F]">
+              <div className="flex items-start justify-between pb-3 border-b border-slate-200">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-base font-bold text-[#3ECF8E]">{selectedTask.task_number}</span>
+                    <span className="font-mono text-base font-bold text-teal-700">{selectedTask.task_number}</span>
                     <span className={`text-xs font-mono font-semibold px-2.5 py-0.5 rounded ${
-                      selectedTask.priority === 'URGENT' ? 'bg-[#251010] text-red-400 border border-red-900/50' : 'bg-[#101C2B] text-blue-400 border border-blue-900/50'
+                      selectedTask.priority === 'URGENT' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
                     }`}>
                       {selectedTask.priority} PRIORITY
                     </span>
                   </div>
-                  <h2 className="text-sm font-semibold text-white mt-1">{selectedTask.property_address}</h2>
+                  <h2 className="text-sm font-semibold text-slate-900 mt-1">{selectedTask.property_address}</h2>
                 </div>
 
                 <button
@@ -143,49 +143,49 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
                     const prop = properties.find(p => p.id === selectedTask.property_id);
                     if (prop) onSelectProperty(prop);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#1A1A1A] border border-[#1F1F1F] text-white text-xs font-medium transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-medium transition cursor-pointer"
                 >
                   View Property Card
                 </button>
               </div>
 
               {/* Instructions / Notes */}
-              <div className="p-3.5 bg-[#111111] rounded-xl border border-[#1F1F1F] text-xs space-y-1">
-                <div className="font-semibold text-white">Surveyor Instructions:</div>
-                <div className="text-[#888888]">{selectedTask.notes}</div>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                <div className="font-semibold text-slate-900">Surveyor Instructions:</div>
+                <div className="text-slate-600">{selectedTask.notes}</div>
               </div>
 
               {/* Physical Observation Recording */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold text-white uppercase tracking-wider">Field Survey Observations</h4>
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Field Survey Observations</h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <label className="block text-[#888888] font-medium mb-1">Observed Usage</label>
+                    <label className="block text-slate-600 font-medium mb-1">Observed Usage</label>
                     <input
                       type="text"
                       value={observedUsage}
                       onChange={(e) => setObservedUsage(e.target.value)}
-                      className="w-full bg-[#111111] border border-[#1F1F1F] rounded-lg p-2 font-medium text-white focus:outline-none focus:border-[#3ECF8E]"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[#888888] font-medium mb-1">Physical Floor Count</label>
+                    <label className="block text-slate-600 font-medium mb-1">Physical Floor Count</label>
                     <input
                       type="number"
                       value={observedFloors}
                       onChange={(e) => setObservedFloors(parseInt(e.target.value) || 1)}
-                      className="w-full bg-[#111111] border border-[#1F1F1F] rounded-lg p-2 font-medium text-white focus:outline-none focus:border-[#3ECF8E]"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[#888888] font-medium mb-1">Building Condition</label>
+                    <label className="block text-slate-600 font-medium mb-1">Building Condition</label>
                     <select
                       value={observedCondition}
                       onChange={(e) => setObservedCondition(e.target.value as any)}
-                      className="w-full bg-[#111111] border border-[#1F1F1F] rounded-lg p-2 font-medium text-white focus:outline-none focus:border-[#3ECF8E]"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white"
                     >
                       <option value="EXCELLENT">Excellent</option>
                       <option value="GOOD">Good</option>
@@ -196,13 +196,13 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
                 </div>
 
                 <div>
-                  <label className="block text-[#888888] font-medium mb-1 text-xs">Officer Field Remarks</label>
+                  <label className="block text-slate-600 font-medium mb-1 text-xs">Officer Field Remarks</label>
                   <textarea
                     rows={2}
                     value={officerRemarks}
                     onChange={(e) => setOfficerRemarks(e.target.value)}
                     placeholder="Enter physical building inspection details, floor tenancy, and ground truth notes..."
-                    className="w-full bg-[#111111] border border-[#1F1F1F] rounded-lg p-2.5 text-xs text-white placeholder-[#555555] focus:outline-none focus:border-[#3ECF8E]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white"
                   />
                 </div>
 
@@ -211,7 +211,7 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
                   <button
                     onClick={() => handleCompleteVerification('VERIFIED')}
                     disabled={isSubmitting}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#3ECF8E] hover:bg-[#34b87d] text-black text-xs font-semibold shadow-sm transition disabled:opacity-40 cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-40 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Certify Ground Truth (Verify)</span>
@@ -220,7 +220,7 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
                   <button
                     onClick={() => handleCompleteVerification('REJECTED')}
                     disabled={isSubmitting}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#2A1515] hover:bg-[#351A1A] border border-red-900/60 text-red-400 text-xs font-semibold shadow-sm transition disabled:opacity-40 cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold shadow-xs transition disabled:opacity-40 cursor-pointer"
                   >
                     <XCircle className="w-4 h-4" />
                     <span>Flag Non-Compliant / Reject</span>
@@ -231,7 +231,7 @@ export const FieldOperationsPage: React.FC<FieldOperationsPageProps> = ({ onSele
 
             </div>
           ) : (
-            <div className="text-center py-12 text-[#555555] text-xs">
+            <div className="text-center py-12 text-slate-400 text-xs">
               Select a verification task from the queue to start mobile survey.
             </div>
           )}

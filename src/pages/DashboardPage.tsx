@@ -36,20 +36,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
   const adminConflicts = properties.filter(p => p.anomalies.some(a => a.type === 'ADMINISTRATIVE_MISMATCH')).length;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-in fade-in">
+    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-in fade-in text-slate-800">
       
       {/* Top Banner & Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#1F1F1F]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#3ECF8E] bg-[#111111] px-2.5 py-0.5 rounded border border-[#1F1F1F]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded border border-teal-200">
               Executive Overview
             </span>
-            <span className="text-[11px] text-[#666666]">
-              Tamil Nadu Geospatial & Municipal Assessment
+            <span className="text-[11px] text-slate-500 font-medium">
+              Tamil Nadu Geospatial & Municipal Spatial Assessment
             </span>
           </div>
-          <h1 className="text-3xl font-serif text-white tracking-tight mt-1.5" style={{ fontFamily: 'Georgia, serif' }}>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1.5">
             Property Intelligence Dashboard
           </h1>
         </div>
@@ -57,17 +57,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => onNavigate('gis-explorer')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#111111] hover:bg-[#181818] text-[#E0E0E0] text-xs font-semibold border border-[#222222] shadow-sm transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 shadow-sm transition cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5 text-[#3ECF8E]" />
+            <Globe className="w-3.5 h-3.5 text-teal-600" />
             <span>TNGIS Map Explorer</span>
           </button>
 
           <button
             onClick={() => onNavigate('data-reconciliation')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#3ECF8E] hover:bg-[#3ECF8E]/90 text-black text-xs font-bold shadow-sm transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 text-black" />
+            <Zap className="w-3.5 h-3.5 text-white" />
             <span>Run Reconciliation</span>
           </button>
         </div>
@@ -75,52 +75,60 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-[#0C0C0C] rounded-xl p-5 border border-[#1F1F1F] shadow-sm hover:border-[#2A2A2A] transition">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:border-slate-300 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-[#666666] uppercase tracking-[0.2em]">Total Properties</span>
-            <Building2 className="w-4 h-4 text-[#3ECF8E]" />
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Properties</span>
+            <div className="p-1.5 bg-teal-50 rounded-lg text-teal-600 border border-teal-100">
+              <Building2 className="w-4 h-4" />
+            </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-serif text-white" style={{ fontFamily: 'Georgia, serif' }}>{totalProperties.toLocaleString('en-IN')}</span>
-            <span className="text-[10px] text-[#3ECF8E] font-mono font-bold">Active DB</span>
+            <span className="text-3xl font-bold text-slate-900">{totalProperties.toLocaleString('en-IN')}</span>
+            <span className="text-[10px] text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded font-mono font-bold">Active DB</span>
           </div>
-          <div className="text-[11px] text-[#666666] mt-1">Across 5 Tamil Nadu Districts</div>
+          <div className="text-[11px] text-slate-500 mt-1 font-medium">Across 5 Tamil Nadu Districts</div>
         </div>
 
-        <div className="bg-[#0C0C0C] rounded-xl p-5 border border-[#2A1818] shadow-sm hover:border-red-900/50 transition">
+        <div className="bg-white rounded-xl p-5 border border-red-200 shadow-sm hover:border-red-300 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-red-400 uppercase tracking-[0.2em]">High Priority Review</span>
-            <ShieldAlert className="w-4 h-4 text-red-400" />
+            <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider">High Priority Review</span>
+            <div className="p-1.5 bg-red-50 rounded-lg text-red-600 border border-red-100">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-serif text-red-400" style={{ fontFamily: 'Georgia, serif' }}>{highRiskCount}</span>
-            <span className="text-[10px] text-red-400/80 font-mono font-bold">Score &ge; 50</span>
+            <span className="text-3xl font-bold text-red-600">{highRiskCount}</span>
+            <span className="text-[10px] text-red-700 bg-red-50 px-1.5 py-0.5 rounded font-mono font-bold">Score &ge; 50</span>
           </div>
-          <div className="text-[11px] text-[#888888] mt-1">Immediate verification required</div>
+          <div className="text-[11px] text-slate-500 mt-1 font-medium">Immediate verification required</div>
         </div>
 
-        <div className="bg-[#0C0C0C] rounded-xl p-5 border border-[#2A2415] shadow-sm hover:border-amber-900/50 transition">
+        <div className="bg-white rounded-xl p-5 border border-amber-200 shadow-sm hover:border-amber-300 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-amber-400 uppercase tracking-[0.2em]">Active Anomalies</span>
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Active Anomalies</span>
+            <div className="p-1.5 bg-amber-50 rounded-lg text-amber-600 border border-amber-100">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-serif text-amber-400" style={{ fontFamily: 'Georgia, serif' }}>{anomaliesCount}</span>
-            <span className="text-[10px] text-amber-400/80 font-mono font-bold">{Math.round((anomaliesCount / totalProperties) * 100)}% assets</span>
+            <span className="text-3xl font-bold text-amber-700">{anomaliesCount}</span>
+            <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-mono font-bold">{Math.round((anomaliesCount / totalProperties) * 100)}% assets</span>
           </div>
-          <div className="text-[11px] text-[#888888] mt-1">Area, Duplicate & Admin Conflicts</div>
+          <div className="text-[11px] text-slate-500 mt-1 font-medium">Area, Duplicate & Boundary Gaps</div>
         </div>
 
-        <div className="bg-[#0C0C0C] rounded-xl p-5 border border-[#1F1F1F] shadow-sm hover:border-[#2A2A2A] transition">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:border-slate-300 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-[#666666] uppercase tracking-[0.2em]">Field Verification</span>
-            <FileCheck className="w-4 h-4 text-[#3ECF8E]" />
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Field Verification</span>
+            <div className="p-1.5 bg-teal-50 rounded-lg text-teal-600 border border-teal-100">
+              <FileCheck className="w-4 h-4" />
+            </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-serif text-white" style={{ fontFamily: 'Georgia, serif' }}>{verifiedCount}</span>
-            <span className="text-[10px] text-[#888888] font-mono">({pendingVerificationCount} Pending)</span>
+            <span className="text-3xl font-bold text-slate-900">{verifiedCount}</span>
+            <span className="text-[10px] text-slate-500 font-mono">({pendingVerificationCount} Pending)</span>
           </div>
-          <div className="text-[11px] text-[#666666] mt-1">Certified ground truth records</div>
+          <div className="text-[11px] text-slate-500 mt-1 font-medium">Certified ground truth records</div>
         </div>
       </div>
 
@@ -128,15 +136,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Anomaly Distribution */}
-        <div className="lg:col-span-2 bg-[#0C0C0C] rounded-xl border border-[#1F1F1F] p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1F1F1F]">
+        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-red-400" />
-              <h3 className="text-[11px] font-bold text-white uppercase tracking-[0.2em]">Spatial & Assessment Anomaly Breakdown</h3>
+              <ShieldAlert className="w-4 h-4 text-red-500" />
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Spatial & Assessment Anomaly Breakdown</h3>
             </div>
             <button
               onClick={() => onNavigate('properties-high-priority')}
-              className="text-xs text-[#3ECF8E] hover:text-[#3ECF8E]/80 font-semibold flex items-center gap-1 cursor-pointer"
+              className="text-xs text-teal-700 hover:text-teal-900 font-semibold flex items-center gap-1 cursor-pointer"
             >
               <span>View All</span>
               <ArrowUpRight className="w-3 h-3" />
@@ -144,81 +152,81 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="p-4 bg-[#111111] rounded-lg border border-[#1F1F1F]">
+            <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#D0D0D0]">Area Discrepancies</span>
-                <span className="text-sm font-serif font-bold text-red-400">{areaMismatches}</span>
+                <span className="text-xs font-semibold text-slate-800">Area Discrepancies</span>
+                <span className="text-sm font-bold text-red-600">{areaMismatches}</span>
               </div>
-              <div className="w-full bg-[#1A1A1A] h-1.5 rounded-full mt-2.5 overflow-hidden">
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
                 <div className="bg-red-500 h-full rounded-full" style={{ width: `${(areaMismatches / (anomaliesCount || 1)) * 100}%` }} />
               </div>
-              <p className="text-[11px] text-[#666666] mt-2">GIS built-up footprint exceeds municipal ledger assessment area.</p>
+              <p className="text-[11px] text-slate-500 mt-2">GIS built-up footprint exceeds municipal ledger assessment area.</p>
             </div>
 
-            <div className="p-4 bg-[#111111] rounded-lg border border-[#1F1F1F]">
+            <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#D0D0D0]">Duplicate Candidates</span>
-                <span className="text-sm font-serif font-bold text-amber-400">{duplicateCandidates}</span>
+                <span className="text-xs font-semibold text-slate-800">Duplicate Candidates</span>
+                <span className="text-sm font-bold text-amber-600">{duplicateCandidates}</span>
               </div>
-              <div className="w-full bg-[#1A1A1A] h-1.5 rounded-full mt-2.5 overflow-hidden">
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
                 <div className="bg-amber-500 h-full rounded-full" style={{ width: `${(duplicateCandidates / (anomaliesCount || 1)) * 100}%` }} />
               </div>
-              <p className="text-[11px] text-[#666666] mt-2">Identical spatial coordinates or door numbers with multiple ledger accounts.</p>
+              <p className="text-[11px] text-slate-500 mt-2">Identical spatial coordinates or door numbers with multiple ledger accounts.</p>
             </div>
 
-            <div className="p-4 bg-[#111111] rounded-lg border border-[#1F1F1F]">
+            <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#D0D0D0]">Unmatched Physical Assets</span>
-                <span className="text-sm font-serif font-bold text-purple-400">{recordMismatches}</span>
+                <span className="text-xs font-semibold text-slate-800">Unmatched Physical Assets</span>
+                <span className="text-sm font-bold text-indigo-600">{recordMismatches}</span>
               </div>
-              <div className="w-full bg-[#1A1A1A] h-1.5 rounded-full mt-2.5 overflow-hidden">
-                <div className="bg-purple-500 h-full rounded-full" style={{ width: `${(recordMismatches / (anomaliesCount || 1)) * 100}%` }} />
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-indigo-500 h-full rounded-full" style={{ width: `${(recordMismatches / (anomaliesCount || 1)) * 100}%` }} />
               </div>
-              <p className="text-[11px] text-[#666666] mt-2">GIS cadastral building detected without linked municipal tax record.</p>
+              <p className="text-[11px] text-slate-500 mt-2">GIS cadastral building detected without linked municipal tax record.</p>
             </div>
 
-            <div className="p-4 bg-[#111111] rounded-lg border border-[#1F1F1F]">
+            <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#D0D0D0]">Administrative Mismatch</span>
-                <span className="text-sm font-serif font-bold text-blue-400">{adminConflicts}</span>
+                <span className="text-xs font-semibold text-slate-800">Administrative Mismatch</span>
+                <span className="text-sm font-bold text-teal-600">{adminConflicts}</span>
               </div>
-              <div className="w-full bg-[#1A1A1A] h-1.5 rounded-full mt-2.5 overflow-hidden">
-                <div className="bg-blue-500 h-full rounded-full" style={{ width: `${(adminConflicts / (anomaliesCount || 1)) * 100}%` }} />
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-teal-500 h-full rounded-full" style={{ width: `${(adminConflicts / (anomaliesCount || 1)) * 100}%` }} />
               </div>
-              <p className="text-[11px] text-[#666666] mt-2">Property record ward code conflicts with TNGIS statutory boundary.</p>
+              <p className="text-[11px] text-slate-500 mt-2">Property record ward code conflicts with TNGIS statutory boundary.</p>
             </div>
           </div>
         </div>
 
         {/* Certified Ground Truth & Accuracy Card */}
-        <div className="bg-[#0C0C0C] rounded-xl border border-[#1F1F1F] p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1F1F1F]">
+        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#3ECF8E]" />
-              <h3 className="text-[11px] font-bold text-white uppercase tracking-[0.2em]">AI Matching Accuracy</h3>
+              <Activity className="w-4 h-4 text-teal-600" />
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">AI Matching Accuracy</h3>
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1A1A1A] text-[#3ECF8E] border border-[#2A2A2A]">Certified</span>
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">Certified</span>
           </div>
 
           <div className="space-y-3.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[#888888]">Matching Precision</span>
-              <span className="font-mono font-bold text-white">{(groundTruthScenario.metrics.precision * 100).toFixed(1)}%</span>
+              <span className="text-slate-500">Matching Precision</span>
+              <span className="font-mono font-bold text-slate-900">{(groundTruthScenario.metrics.precision * 100).toFixed(1)}%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#888888]">Anomaly Recall Rate</span>
-              <span className="font-mono font-bold text-white">{(groundTruthScenario.metrics.recall * 100).toFixed(1)}%</span>
+              <span className="text-slate-500">Anomaly Recall Rate</span>
+              <span className="font-mono font-bold text-slate-900">{(groundTruthScenario.metrics.recall * 100).toFixed(1)}%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#888888]">F1-Score Benchmark</span>
-              <span className="font-mono font-bold text-white">{(groundTruthScenario.metrics.f1_score * 100).toFixed(1)}%</span>
+              <span className="text-slate-500">F1-Score Benchmark</span>
+              <span className="font-mono font-bold text-slate-900">{(groundTruthScenario.metrics.f1_score * 100).toFixed(1)}%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#888888]">Overall Accuracy</span>
-              <span className="font-mono font-bold text-[#3ECF8E]">{(groundTruthScenario.metrics.accuracy * 100).toFixed(1)}%</span>
+              <span className="text-slate-500">Overall Accuracy</span>
+              <span className="font-mono font-bold text-teal-700">{(groundTruthScenario.metrics.accuracy * 100).toFixed(1)}%</span>
             </div>
 
-            <div className="pt-3.5 border-t border-[#1F1F1F] text-[11px] text-[#666666] leading-relaxed">
+            <div className="pt-3.5 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
               Trained on {groundTruthScenario.total_properties.toLocaleString()} ground-truth municipal audit records with known physical verifications.
             </div>
           </div>
@@ -227,15 +235,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
       </div>
 
       {/* High Priority Properties Table Widget */}
-      <div className="bg-[#0C0C0C] rounded-xl border border-[#1F1F1F] shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-[#1F1F1F] flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[#3ECF8E]" />
-            <h3 className="text-[11px] font-bold text-white uppercase tracking-[0.2em]">High-Priority Properties Awaiting Review</h3>
+            <Building2 className="w-4 h-4 text-teal-600" />
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">High-Priority Properties Awaiting Review</h3>
           </div>
           <button
             onClick={() => onNavigate('properties-all')}
-            className="text-xs text-[#3ECF8E] hover:text-[#3ECF8E]/80 font-semibold flex items-center gap-1 cursor-pointer"
+            className="text-xs text-teal-700 hover:text-teal-900 font-semibold flex items-center gap-1 cursor-pointer"
           >
             <span>Explore All Properties</span>
             <ArrowUpRight className="w-3 h-3" />
@@ -244,7 +252,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#111111] text-[#666666] uppercase font-semibold border-b border-[#1F1F1F] tracking-wider text-[10px]">
+            <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200 tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Property ID</th>
                 <th className="py-3 px-4">Address / Ward</th>
@@ -255,29 +263,29 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#181818] text-[#D0D0D0]">
+            <tbody className="divide-y divide-slate-100 text-slate-700">
               {properties.filter(p => p.intelligence_score >= 45).slice(0, 5).map((prop) => (
-                <tr key={prop.id} className="hover:bg-[#141414] transition">
-                  <td className="py-3 px-4 font-mono font-bold text-[#3ECF8E]">{prop.unikorn_property_id}</td>
-                  <td className="py-3 px-4 max-w-xs truncate text-white">{prop.address}</td>
-                  <td className="py-3 px-4 font-medium text-[#B0B0B0]">{prop.owner_name}</td>
+                <tr key={prop.id} className="hover:bg-slate-50/80 transition">
+                  <td className="py-3 px-4 font-mono font-bold text-teal-700">{prop.unikorn_property_id}</td>
+                  <td className="py-3 px-4 max-w-xs truncate text-slate-900 font-medium">{prop.address}</td>
+                  <td className="py-3 px-4 text-slate-600">{prop.owner_name}</td>
                   <td className="py-3 px-4">
-                    <span className="font-mono font-bold text-red-400 bg-[#251010] px-2 py-0.5 rounded border border-red-900/50">
+                    <span className="font-mono font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
                       {prop.intelligence_score}/100
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-[#888888] max-w-xs truncate">
+                  <td className="py-3 px-4 text-slate-500 max-w-xs truncate">
                     {prop.anomalies[0]?.title || 'Multi-factor Review'}
                   </td>
                   <td className="py-3 px-4">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#161616] border border-[#222222] text-[#A0A0A0]">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700">
                       {prop.verification_status}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <button
                       onClick={() => onSelectProperty(prop)}
-                      className="px-2.5 py-1 rounded bg-[#161616] hover:bg-[#202020] text-white border border-[#262626] font-semibold text-[11px] transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-semibold text-[11px] transition cursor-pointer"
                     >
                       View Card
                     </button>
