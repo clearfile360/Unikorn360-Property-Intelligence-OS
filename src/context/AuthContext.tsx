@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Role } from '../types';
 import { getSupabaseClient, isSupabaseConfigured, signInWithGoogle, signOutSupabase } from '../services/supabase';
+import { Session } from '@supabase/supabase-js';
 
 export interface AuthContextType {
   user: User | null;
-  isAuthenticated: boolean;
+  session: Session | null;
   loading: boolean;
+  isAuthenticated: boolean;
   isSupabaseConnected: boolean;
   loginWithGoogle: () => Promise<void>;
   loginAsDemoRole: (role: Role) => void;
@@ -72,9 +74,71 @@ export const DEMO_USERS: Record<Role, User> = {
 const DEMO_SESSION_KEY = 'unikorn360_demo_session';
 const AUTH_USER_KEY = 'unikorn360_auth_user';
 
-function getInitialUser(): User | null {
-  // 1. Check demo session in localStorage
-  const demoSessionStr = typeof window !== 'undefined' ? localStorage.getItem(DEMO_SESSION_KEY) : null;
+function mapSupabaseUserToAppUser(supabaseUser: any, roleOverride?: Role): User {
+  const metadata = supabaseUser.user_metadata || {};
+  const appMetadata = supabaseUser.app_metadata || {};
+
+  let userRole: Role = 'ANALYST';
+  const candidateRole = (roleOverride || metadata.role || appMetadata.role) as Role;
+  if (['SUPER_ADMIN', 'ORG_ADMIN', 'ANALYST', 'FIELD_OFFICER', 'VIEWER'].includes(candidateRole)) {
+    userRole = candidateRole;
+  } else if (supabaseUser.email === 'raj.asusrog@gmail.com') {
+    userRole = 'SUPER_ADMIN';
+  }
+
+  const fullName = metadata.full_name || metadata.name || supabaseUser.email?.split('@')[0] || 'Authenticated User';
+  const avatar = metadata.avatar_url || metadata.picture || undefined;
+
+  return {
+    id: supabaseUser.id,
+    email: supabaseUser.email || '',
+    name: fullName,
+    full_name: fullName,
+    role: userRole,
+    organizationId: metadata.organization_id || metadata.organizationId || 'org-tn-municipal-01',
+    avatarUrl: avatar,
+    avatar_url: avatar,
+  };
+}
+
+async function fetchOrMapUser(supabaseUser: any): Promise<User> {
+  let roleOverride: Role | undefined = undefined;
+  let organizationId = 'org-tn-municipal-01';
+
+  const client = getSupabaseClient();
+  if (client) {
+    try {
+      const { data, error } = await client
+        .from('profiles')
+        .select('*')
+        .eq('id', supabaseUser.id)
+        .maybeSingle();
+
+      if (!error && data) {
+        if (data.role && ['SUPER_ADMIN', 'ORG_ADMIN', 'ANALYST', 'FIELD_OFFICER', 'VIEWER'].includes(data.role)) {
+          roleOverride = data.role as Role;
+        }
+        if (data.organization_id || data.organizationId) {
+          organizationId = data.organization_id || data.organizationId;
+        }
+      }
+    } catch (e) {
+      console.debug('Profiles query skipped or table not present:', e);
+    }
+  }
+
+  const mapped = mapSupabaseUserToAppUser(supabaseUser, roleOverride);
+  if (organizationId) {
+    mapped.organizationId = organizationId;
+  }
+  return mapped;
+}
+
+function getInitialDemoUser(): User | null {
+  if (typeof window === 'undefined') return null;
+
+  // 1. Check demo session
+  const demoSessionStr = localStorage.getItem(DEMO_SESSION_KEY);
   if (demoSessionStr) {
     try {
       const parsed = JSON.parse(demoSessionStr);
@@ -90,8 +154,8 @@ function getInitialUser(): User | null {
     }
   }
 
-  // 2. Check legacy auth user in localStorage
-  const authUserStr = typeof window !== 'undefined' ? localStorage.getItem(AUTH_USER_KEY) : null;
+  // 2. Check auth user
+  const authUserStr = localStorage.getItem(AUTH_USER_KEY);
   if (authUserStr) {
     try {
       const parsed = JSON.parse(authUserStr);
@@ -111,64 +175,91 @@ function getInitialUser(): User | null {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(() => getInitialUser());
-  const [loading, setLoading] = useState(false);
-  const isSupabase = isSupabaseConfigured;
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const isSupabaseConnected = isSupabaseConfigured;
 
   const isAuthenticated = Boolean(user);
 
   useEffect(() => {
+    let isMounted = true;
     const client = getSupabaseClient();
-    if (!client) return;
 
-    client.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        const u: User = {
-          id: session.user.id,
-          email: session.user.email || 'user@supabase.io',
-          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Authenticated User',
-          full_name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Authenticated User',
-          role: 'SUPER_ADMIN',
-          organizationId: 'org-tn-municipal-01',
-          avatarUrl: session.user.user_metadata?.avatar_url,
-          avatar_url: session.user.user_metadata?.avatar_url,
-        };
-        setUser(u);
-        const sessionPayload = {
-          authenticated: true,
-          role: u.role,
-          user: u,
-        };
-        localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(sessionPayload));
-        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(u));
-      }
-    });
+    const initializeAuth = async () => {
+      try {
+        if (client) {
+          // 1. Check active Supabase session
+          const { data: { session: existingSession }, error } = await client.auth.getSession();
+          if (error) {
+            console.error('Supabase getSession error:', error);
+          }
 
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        const u: User = {
-          id: session.user.id,
-          email: session.user.email || 'user@supabase.io',
-          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Authenticated User',
-          full_name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Authenticated User',
-          role: 'SUPER_ADMIN',
-          organizationId: 'org-tn-municipal-01',
-          avatarUrl: session.user.user_metadata?.avatar_url,
-          avatar_url: session.user.user_metadata?.avatar_url,
-        };
-        setUser(u);
-        const sessionPayload = {
-          authenticated: true,
-          role: u.role,
-          user: u,
-        };
-        localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(sessionPayload));
-        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(u));
+          if (existingSession?.user && isMounted) {
+            setSession(existingSession);
+            const appUser = await fetchOrMapUser(existingSession.user);
+            if (isMounted) {
+              setUser(appUser);
+              localStorage.removeItem(DEMO_SESSION_KEY);
+              localStorage.setItem(AUTH_USER_KEY, JSON.stringify(appUser));
+              setLoading(false);
+              return;
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Session restoration error:', err);
       }
-    });
+
+      // 2. If no active Supabase session, check persisted demo session
+      if (isMounted) {
+        const demoUser = getInitialDemoUser();
+        if (demoUser) {
+          setUser(demoUser);
+        } else {
+          setUser(null);
+        }
+        setSession(null);
+        setLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // 3. Listen to auth state changes if Supabase is configured
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    if (client) {
+      const { data: { subscription } } = client.auth.onAuthStateChange(async (event, currentSession) => {
+        console.log(`[Supabase Auth] onAuthStateChange event: ${event}`);
+        if (!isMounted) return;
+
+        if (currentSession?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION')) {
+          setSession(currentSession);
+          const appUser = await fetchOrMapUser(currentSession.user);
+          if (isMounted) {
+            setUser(appUser);
+            localStorage.removeItem(DEMO_SESSION_KEY);
+            localStorage.setItem(AUTH_USER_KEY, JSON.stringify(appUser));
+            setLoading(false);
+          }
+        } else if (event === 'SIGNED_OUT') {
+          if (isMounted) {
+            setSession(null);
+            setUser(null);
+            localStorage.removeItem(DEMO_SESSION_KEY);
+            localStorage.removeItem(AUTH_USER_KEY);
+            setLoading(false);
+          }
+        }
+      });
+      authSubscription = subscription;
+    }
 
     return () => {
-      subscription.unsubscribe();
+      isMounted = false;
+      if (authSubscription) {
+        authSubscription.unsubscribe();
+      }
     };
   }, []);
 
@@ -178,16 +269,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (isSupabaseConfigured) {
         await signInWithGoogle();
       } else {
-        throw new Error('Google OAuth requires active Supabase credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY). Please select one of the instant Demo Roles below.');
+        throw new Error('Google Sign-in requires active Supabase credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY). Please select an instant Demo Role below.');
       }
-    } finally {
+    } catch (error) {
       setLoading(false);
+      throw error;
     }
   };
 
   const loginAsDemoRole = (role: Role) => {
     const target = DEMO_USERS[role] || DEMO_USERS.SUPER_ADMIN;
     setUser(target);
+    setSession(null);
     const sessionPayload = {
       authenticated: true,
       role: target.role,
@@ -207,30 +300,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updated: User = templateUser || {
       ...(user || DEMO_USERS.SUPER_ADMIN),
       role,
-      name: `${(user?.name || 'Demo User').split(' (')[0]} (${role})`,
-      full_name: `${(user?.name || 'Demo User').split(' (')[0]} (${role})`,
+      name: `${(user?.name || 'User').split(' (')[0]} (${role})`,
+      full_name: `${(user?.name || 'User').split(' (')[0]} (${role})`,
     };
     setUser(updated);
-    const sessionPayload = {
-      authenticated: true,
-      role: updated.role,
-      user: updated,
-      login_time: new Date().toISOString(),
-    };
-    localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(sessionPayload));
+    if (!session) {
+      const sessionPayload = {
+        authenticated: true,
+        role: updated.role,
+        user: updated,
+        login_time: new Date().toISOString(),
+      };
+      localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(sessionPayload));
+    }
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated));
   };
 
   const logout = async () => {
     setLoading(true);
     try {
-      if (isSupabaseConfigured) {
+      const client = getSupabaseClient();
+      if (client && session) {
         await signOutSupabase();
       }
+    } catch (err) {
+      console.error('Error during Supabase sign-out:', err);
+    } finally {
       setUser(null);
+      setSession(null);
       localStorage.removeItem(DEMO_SESSION_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
-    } finally {
       setLoading(false);
     }
   };
@@ -239,9 +338,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated,
+        session,
         loading,
-        isSupabaseConnected: isSupabase,
+        isAuthenticated,
+        isSupabaseConnected,
         loginWithGoogle: loginWithGoogleHandler,
         loginAsDemoRole,
         loginDemoUser,

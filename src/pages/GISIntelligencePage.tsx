@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useProperties } from '../context/PropertyContext';
 import { PropertyMap } from '../components/map/PropertyMap';
 import { TN_ADMIN_DATA } from '../services/tngis/tngisSyntheticData';
@@ -10,6 +10,11 @@ import {
   getInsideBoundary 
 } from '../services/tngis/tngisApis';
 import { 
+  getStreetViewMetadata, 
+  StreetViewMetadataResult, 
+  GoogleStreetViewViewer 
+} from '../services/googleStreetView';
+import { 
   Globe, 
   Compass, 
   MapPin, 
@@ -19,7 +24,13 @@ import {
   Loader2, 
   Sparkles,
   ArrowRight,
-  Maximize2
+  Maximize2,
+  Eye,
+  Calendar,
+  ExternalLink,
+  Map as MapIcon,
+  AlertCircle,
+  Info
 } from 'lucide-react';
 
 interface GISIntelligencePageProps {
@@ -45,7 +56,12 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
   } = useProperties();
 
   const [activeTool, setActiveTool] = useState<'EXPLORER' | 'SURROUNDINGS' | 'NEAREST' | 'BOUNDARY'>(initialTool);
+  const [viewMode, setViewMode] = useState<'MAP' | 'STREET_VIEW'>('MAP');
   const [gisLayers] = useState(getGISLayers());
+
+  // Street View State (Metadata-first workflow)
+  const [streetViewMeta, setStreetViewMeta] = useState<StreetViewMetadataResult | null>(null);
+  const [isLoadingStreetViewMeta, setIsLoadingStreetViewMeta] = useState(false);
 
   // Surroundings Analyzer state
   const [surroundingLayer, setSurroundingLayer] = useState('tn_water_bodies_crz');
@@ -71,6 +87,33 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
   const talukOptions = currentDistrict.taluks;
   const currentTaluk = talukOptions.find(t => t.lgd_code === selectedTalukLgd) || talukOptions[0];
   const villageOptions = currentTaluk?.villages || [];
+
+  // Metadata-first Street View query whenever selected property changes
+  useEffect(() => {
+    if (!selectedProperty) {
+      setStreetViewMeta(null);
+      return;
+    }
+
+    let isMounted = true;
+    setIsLoadingStreetViewMeta(true);
+
+    getStreetViewMetadata(selectedProperty.latitude, selectedProperty.longitude)
+      .then((meta) => {
+        if (isMounted) {
+          setStreetViewMeta(meta);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoadingStreetViewMeta(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedProperty?.latitude, selectedProperty?.longitude]);
 
   const handleRunSurroundings = async () => {
     if (!selectedProperty) return;
@@ -315,6 +358,78 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
                     <div>GPS Lon: {selectedProperty.longitude}</div>
                     <div>Ward: {selectedProperty.village_name}</div>
                   </div>
+
+                  {/* Google Street View Intelligence Module */}
+                  <div className="p-3.5 bg-[#111111] border border-[#1F1F1F] rounded-xl space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Eye className="w-3.5 h-3.5 text-[#3ECF8E]" />
+                        <span className="text-[11px] font-bold text-white uppercase tracking-wider">Street View Intelligence</span>
+                      </div>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#161616] text-[#888888] border border-[#242424]">
+                        Google Platform
+                      </span>
+                    </div>
+
+                    {isLoadingStreetViewMeta ? (
+                      <div className="flex items-center gap-2 py-2 text-[#888888] text-[11px]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3ECF8E]" />
+                        <span>Querying Street View Metadata API...</span>
+                      </div>
+                    ) : streetViewMeta?.imagery_available ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 font-semibold border border-emerald-800">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            Street View Available
+                          </span>
+                          {streetViewMeta.date && (
+                            <span className="text-[#888888] flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-[#3ECF8E]" />
+                              {streetViewMeta.date}
+                            </span>
+                          )}
+                        </div>
+
+                        {streetViewMeta.distance_meters !== undefined && (
+                          <div className="text-[10px] text-[#888888]">
+                            Nearest Panorama: <span className="font-mono text-[#CCCCCC]">~{streetViewMeta.distance_meters}m</span> from parcel centroid
+                          </div>
+                        )}
+
+                        <button
+                          onClick={() => setViewMode('STREET_VIEW')}
+                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-black font-bold text-xs shadow transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Open Street View</span>
+                        </button>
+                      </div>
+                    ) : streetViewMeta?.status === 'KEY_NOT_CONFIGURED' ? (
+                      <div className="space-y-1.5 text-[11px]">
+                        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-semibold border border-amber-800">
+                          <AlertCircle className="w-3 h-3" />
+                          Key Not Configured
+                        </div>
+                        <p className="text-[#888888] text-[10px] leading-relaxed">
+                          GOOGLE_MAPS_API_KEY is not configured in environment. The rest of Property Intelligence functions normally without interruption.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5 text-[11px]">
+                        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1C1C1C] text-[#888888] font-semibold border border-[#282828]">
+                          <AlertCircle className="w-3 h-3" />
+                          Imagery Unavailable
+                        </div>
+                        <p className="text-[#888888] text-[10px] leading-relaxed">
+                          Street View imagery is unavailable near this property.
+                        </p>
+                        <div className="p-1.5 bg-[#141414] rounded border border-[#222222] text-[9px] text-[#666666]">
+                          Note: Unavailable imagery is not treated as a property anomaly.
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="text-xs text-[#666666] italic p-4 bg-[#111111] rounded-xl border border-[#181818] text-center">
@@ -554,20 +669,90 @@ export const GISIntelligencePage: React.FC<GISIntelligencePageProps> = ({
 
         </div>
 
-        {/* Right Column: Full Interactive Map with Buffers & Highlighted Proximities */}
+        {/* Right Column: Full Interactive Map / Street View Viewer */}
         <div className="lg:col-span-2 space-y-3">
-          <PropertyMap
-            properties={properties}
-            selectedProperty={selectedProperty}
-            onSelectProperty={(p) => {
-              setSelectedProperty(p);
-              onSelectProperty(p);
-            }}
-            showBuffersForSelected={activeTool === 'SURROUNDINGS'}
-            bufferRadiusMeters={surroundingRadius}
-            highlightedFeatures={activeTool === 'NEAREST' ? highlightedNearby : []}
-            height="calc(100vh - 18rem)"
-          />
+          {/* Visual Mode Switcher (MAP vs STREET VIEW) */}
+          <div className="flex items-center justify-between bg-[#0F0F0F] px-4 py-2 rounded-xl border border-[#1F1F1F]">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-[#888888]">Active Viewport:</span>
+              <div className="flex items-center gap-1 bg-[#161616] p-1 rounded-lg border border-[#242424]">
+                <button
+                  onClick={() => setViewMode('MAP')}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                    viewMode === 'MAP'
+                      ? 'bg-[#2A2A2A] text-white shadow-sm'
+                      : 'text-[#888888] hover:text-white'
+                  }`}
+                >
+                  <MapIcon className="w-3.5 h-3.5 text-[#3ECF8E]" />
+                  <span>Map & Overlays</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('STREET_VIEW')}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                    viewMode === 'STREET_VIEW'
+                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-800 shadow-sm'
+                      : 'text-[#888888] hover:text-white'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#3ECF8E]" />
+                  <span>Google Street View</span>
+                  {streetViewMeta?.imagery_available && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="text-[11px] text-[#888888] flex items-center gap-2">
+              {viewMode === 'MAP' ? (
+                <span>TNGIS Geospatial + Satellite Basemap</span>
+              ) : (
+                <span className="font-mono text-[#3ECF8E]">Google Maps Dynamic Street View</span>
+              )}
+            </div>
+          </div>
+
+          {/* Viewport Content */}
+          {viewMode === 'MAP' ? (
+            <PropertyMap
+              properties={properties}
+              selectedProperty={selectedProperty}
+              onSelectProperty={(p) => {
+                setSelectedProperty(p);
+                onSelectProperty(p);
+              }}
+              showBuffersForSelected={activeTool === 'SURROUNDINGS'}
+              bufferRadiusMeters={surroundingRadius}
+              highlightedFeatures={activeTool === 'NEAREST' ? highlightedNearby : []}
+              height="calc(100vh - 21rem)"
+            />
+          ) : selectedProperty ? (
+            <GoogleStreetViewViewer
+              latitude={selectedProperty.latitude}
+              longitude={selectedProperty.longitude}
+              metadata={streetViewMeta}
+              propertyTitle={`${selectedProperty.unikorn_property_id} - ${selectedProperty.address}`}
+              onClose={() => setViewMode('MAP')}
+              height="calc(100vh - 21rem)"
+            />
+          ) : (
+            <div className="h-[calc(100vh-21rem)] bg-[#0C0C0C] rounded-xl border border-[#1F1F1F] flex flex-col items-center justify-center p-8 text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-[#181818] border border-[#242424] flex items-center justify-center text-[#888888]">
+                <Eye className="w-6 h-6" />
+              </div>
+              <h4 className="text-sm font-semibold text-white">No Property Selected for Street View</h4>
+              <p className="text-xs text-[#888888] max-w-sm leading-relaxed">
+                Please switch to Map view and click on any property parcel pin, or choose a property from the explorer to preview ground-level Street View imagery.
+              </p>
+              <button
+                onClick={() => setViewMode('MAP')}
+                className="mt-2 px-4 py-1.5 rounded-lg bg-[#1F1F1F] hover:bg-[#2A2A2A] text-white text-xs font-semibold transition cursor-pointer"
+              >
+                Return to Map & Overlays
+              </button>
+            </div>
+          )}
         </div>
 
       </div>

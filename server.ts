@@ -424,24 +424,112 @@ app.post('/api/ai/document-extract', async (req, res) => {
   }
 });
 
-async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+// 5. Google Street View Configuration & Metadata Endpoints
+app.get('/api/streetview/config', (req, res) => {
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '';
+  res.json({
+    configured: Boolean(apiKey && apiKey !== 'MY_GOOGLE_MAPS_API_KEY'),
+    hasKey: Boolean(apiKey),
+    clientApiKey: apiKey && apiKey !== 'MY_GOOGLE_MAPS_API_KEY' ? apiKey : null,
+  });
+});
+
+app.post('/api/streetview/metadata', async (req, res) => {
+  const { lat, lng, radius = 100 } = req.body;
+
+  if (lat === undefined || lng === undefined) {
+    return res.status(400).json({
+      success: false,
+      error: 'Coordinates (lat, lng) are required for Street View metadata query.',
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Unikorn360 Property Intelligence OS Server running on http://0.0.0.0:${PORT}`);
-  });
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '';
+
+  if (!apiKey || apiKey === 'MY_GOOGLE_MAPS_API_KEY') {
+    return res.json({
+      success: true,
+      configured: false,
+      status: 'KEY_NOT_CONFIGURED',
+      status_text: 'Google Maps Platform API Key is not configured.',
+      message: 'Add GOOGLE_MAPS_API_KEY in environment settings to enable live Google Street View imagery.',
+      location: { lat: Number(lat), lng: Number(lng) },
+      imagery_available: false,
+      copyright: 'Google Maps Platform',
+    });
+  }
+
+  try {
+    const metaUrl = `https://maps.googleapis.com/maps/api/streetview/metadata?location=${encodeURIComponent(lat)},${encodeURIComponent(lng)}&radius=${encodeURIComponent(radius)}&key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(metaUrl);
+    const data = await response.json();
+
+    if (data.status === 'OK') {
+      return res.json({
+        success: true,
+        configured: true,
+        status: 'OK',
+        status_text: 'Street View imagery available',
+        imagery_available: true,
+        pano_id: data.pano_id,
+        date: data.date || null,
+        copyright: data.copyright || '© Google',
+        location: data.location || { lat: Number(lat), lng: Number(lng) },
+      });
+    } else if (data.status === 'ZERO_RESULTS') {
+      return res.json({
+        success: true,
+        configured: true,
+        status: 'ZERO_RESULTS',
+        status_text: 'Street View imagery is unavailable near this property.',
+        imagery_available: false,
+        location: { lat: Number(lat), lng: Number(lng) },
+        copyright: '© Google',
+      });
+    } else {
+      return res.json({
+        success: true,
+        configured: true,
+        status: data.status || 'UNAVAILABLE',
+        status_text: data.error_message || 'Street View imagery unavailable for this location.',
+        imagery_available: false,
+        error_message: data.error_message,
+        location: { lat: Number(lat), lng: Number(lng) },
+      });
+    }
+  } catch (err: any) {
+    console.error('Error fetching Street View metadata:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to query Street View Metadata API',
+      details: err.message,
+    });
+  }
+});
+
+async function startServer() {
+  try {
+    if (process.env.NODE_ENV !== 'production') {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distPath = path.join(process.cwd(), 'dist');
+      app.use(express.static(distPath));
+      app.get('*', (req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Unikorn360 Property Intelligence OS Server running on http://0.0.0.0:${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
 }
 
 startServer();

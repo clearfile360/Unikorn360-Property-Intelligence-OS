@@ -8,7 +8,8 @@ export const isSupabaseConfigured = Boolean(
   supabaseUrl && 
   supabaseAnonKey && 
   supabaseUrl !== 'https://your-project.supabase.co' &&
-  supabaseAnonKey !== 'your-anon-key'
+  supabaseAnonKey !== 'your-anon-key' &&
+  supabaseUrl.startsWith('https://')
 );
 
 let supabaseInstance: SupabaseClient | null = null;
@@ -19,20 +20,29 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
   
   if (!supabaseInstance) {
-    supabaseInstance = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-      },
-    });
+    try {
+      supabaseInstance = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          flowType: 'pkce',
+        },
+      });
+    } catch (err) {
+      console.error('Failed to initialize Supabase client:', err);
+      return null;
+    }
   }
   return supabaseInstance;
 }
 
+export const supabase = getSupabaseClient();
+
 export async function signInWithGoogle() {
   const client = getSupabaseClient();
   if (!client) {
-    throw new Error('Supabase is not configured yet with valid VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+    throw new Error('Supabase is not configured. Please ensure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set.');
   }
 
   const { data, error } = await client.auth.signInWithOAuth({
@@ -42,13 +52,21 @@ export async function signInWithGoogle() {
     },
   });
 
-  if (error) throw error;
+  if (error) {
+    console.error('Supabase signInWithOAuth error:', error);
+    throw error;
+  }
   return data;
 }
 
 export async function signOutSupabase() {
   const client = getSupabaseClient();
   if (client) {
-    await client.auth.signOut();
+    const { error } = await client.auth.signOut();
+    if (error) {
+      console.error('Supabase signOut error:', error);
+      throw error;
+    }
   }
 }
+

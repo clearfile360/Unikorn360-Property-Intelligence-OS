@@ -27,16 +27,34 @@ import {
   Sparkles,
   ExternalLink,
   ChevronDown,
-  Activity
+  Activity,
+  Loader2
 } from 'lucide-react';
 
 export function App() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, loading, logout } = useAuth();
   const { selectedProperty, setSelectedProperty } = useProperties();
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [inspectingProperty, setInspectingProperty] = useState<Property | null>(null);
   const [reportsTargetProperty, setReportsTargetProperty] = useState<Property | null>(null);
+
+  // While restoring session from Supabase or localStorage, show loading indicator
+  if (loading) {
+    return (
+      <div className="min-h-screen w-full bg-[#080808] text-[#F0F0F0] flex flex-col items-center justify-center font-sans">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 bg-[#3ECF8E] rounded-xl flex items-center justify-center shadow-lg shadow-[#3ECF8E]/20 text-black">
+            <Building2 className="w-6 h-6 text-black animate-pulse" />
+          </div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#888888]">
+            <Loader2 className="w-4 h-4 animate-spin text-[#3ECF8E]" />
+            <span>Restoring GIS360 workspace session...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // If unauthenticated, show Google / Supabase Login
   if (!isAuthenticated || !user) {
