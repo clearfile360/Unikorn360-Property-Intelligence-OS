@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { User, Role } from '../types';
 import { getSupabaseClient, isSupabaseConfigured, signInWithGoogle, signOutSupabase } from '../services/supabase';
 import { Session } from '@supabase/supabase-js';
+import { isTableMissingError } from '../services/supabaseService';
 
 export interface AuthContextType {
   user: User | null;
@@ -11,79 +12,94 @@ export interface AuthContextType {
   isSupabaseConnected: boolean;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
-  switchRole?: (role: Role) => void;
+  refreshAuth: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const VALID_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'ANALYST', 'FIELD_OFFICER', 'VIEWER'];
+const ROLE_MAP: Record<string, Role> = {
+  owner: 'ORG_ADMIN',
+  admin: 'ORG_ADMIN',
+  supervisor: 'ANALYST',
+  analyst: 'ANALYST',
+  field_officer: 'FIELD_OFFICER',
+  viewer: 'VIEWER',
+};
 
-function mapSupabaseUserToAppUser(supabaseUser: any, roleOverride?: Role): User {
+async function fetchOrMapUser(supabaseUser: any): Promise<User> {
   const metadata = supabaseUser.user_metadata || {};
-  const appMetadata = supabaseUser.app_metadata || {};
-
-  // Default to VIEWER for all authenticated Google users unless explicitly configured
-  let userRole: Role = 'VIEWER';
-
-  // Priority:
-  // 1. profiles table role
-  // 2. user metadata role
-  // 3. app metadata role
-  // 4. Default: VIEWER
-  if (roleOverride && VALID_ROLES.includes(roleOverride)) {
-    userRole = roleOverride;
-  } else if (metadata.role && VALID_ROLES.includes(metadata.role as Role)) {
-    userRole = metadata.role as Role;
-  } else if (appMetadata.role && VALID_ROLES.includes(appMetadata.role as Role)) {
-    userRole = appMetadata.role as Role;
-  }
-
-  const fullName = metadata.full_name || metadata.name || supabaseUser.email?.split('@')[0] || 'Authenticated User';
+  const fullName = metadata.full_name || metadata.name || supabaseUser.email?.split('@')[0] || 'Authenticated Officer';
   const avatar = metadata.avatar_url || metadata.picture || undefined;
+
+  let assignedRole: Role = 'PENDING';
+  let organizationId: string | null = null;
+  let hasPendingOrgAccess = true;
+
+  const client = getSupabaseClient();
+  if (client && isSupabaseConfigured) {
+    try {
+      // 1. Ensure profile exists or is updated in profiles table
+      try {
+        await client
+          .from('profiles')
+          .upsert({
+            id: supabaseUser.id,
+            email: supabaseUser.email,
+            full_name: fullName,
+            avatar_url: avatar,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'id' });
+      } catch (profileErr) {
+        // Non-blocking if table not ready
+      }
+
+      // 2. Authoritative check: Check organization_members for active membership
+      const { data: memberData, error: memberError } = await client
+        .from('organization_members')
+        .select('organization_id, role, status')
+        .eq('user_id', supabaseUser.id)
+        .eq('status', 'active')
+        .limit(1)
+        .maybeSingle();
+
+      if (memberError && !isTableMissingError(memberError)) {
+        console.warn('[Auth] organization_members query warning:', memberError.message);
+      }
+
+      if (memberData && memberData.organization_id) {
+        organizationId = memberData.organization_id;
+        hasPendingOrgAccess = false;
+        assignedRole = ROLE_MAP[memberData.role] || 'ANALYST';
+      } else {
+        // If table doesn't exist yet (initial setup before migrations), allow default org in dev mode
+        if (memberError && isTableMissingError(memberError)) {
+          // Schema not initialized yet; allow fallback
+          organizationId = 'a0000000-0000-0000-0000-000000000002';
+          assignedRole = 'ANALYST';
+          hasPendingOrgAccess = false;
+        } else {
+          // User is authenticated but not assigned to any organization yet
+          organizationId = null;
+          assignedRole = 'PENDING';
+          hasPendingOrgAccess = true;
+        }
+      }
+    } catch (e) {
+      console.warn('[Auth] Membership lookup notice:', e);
+    }
+  }
 
   return {
     id: supabaseUser.id,
     email: supabaseUser.email || '',
     name: fullName,
     full_name: fullName,
-    role: userRole,
-    organizationId: metadata.organization_id || metadata.organizationId || 'org-tn-municipal-01',
+    role: assignedRole,
+    organizationId,
+    hasPendingOrgAccess,
     avatarUrl: avatar,
     avatar_url: avatar,
   };
-}
-
-async function fetchOrMapUser(supabaseUser: any): Promise<User> {
-  let roleOverride: Role | undefined = undefined;
-  let organizationId = 'org-tn-municipal-01';
-
-  const client = getSupabaseClient();
-  if (client) {
-    try {
-      const { data, error } = await client
-        .from('profiles')
-        .select('*')
-        .eq('id', supabaseUser.id)
-        .maybeSingle();
-
-      if (!error && data) {
-        if (data.role && VALID_ROLES.includes(data.role as Role)) {
-          roleOverride = data.role as Role;
-        }
-        if (data.organization_id || data.organizationId) {
-          organizationId = data.organization_id || data.organizationId;
-        }
-      }
-    } catch (e) {
-      console.debug('Profiles lookup skipped or table not present:', e);
-    }
-  }
-
-  const mapped = mapSupabaseUserToAppUser(supabaseUser, roleOverride);
-  if (organizationId) {
-    mapped.organizationId = organizationId;
-  }
-  return mapped;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -94,18 +110,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isAuthenticated = Boolean(user && session);
 
+  const refreshAuth = useCallback(async () => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      const { data: { session: currentSession } } = await client.auth.getSession();
+      if (currentSession?.user) {
+        const appUser = await fetchOrMapUser(currentSession.user);
+        setUser(appUser);
+      }
+    } catch (e) {
+      console.error('Error refreshing auth:', e);
+    }
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     const client = getSupabaseClient();
 
-    // Clean up any legacy demo keys
-    localStorage.removeItem('unikorn360_demo_session');
-    localStorage.removeItem('auth_user');
-
     const initializeAuth = async () => {
       try {
         if (client) {
-          // 1. Check active Supabase session
           const { data: { session: existingSession }, error } = await client.auth.getSession();
           if (error) {
             console.error('Supabase getSession error:', error);
@@ -134,11 +159,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     initializeAuth();
 
-    // 2. Listen to auth state changes strictly via Supabase client
     let authSubscription: { unsubscribe: () => void } | null = null;
     if (client) {
       const { data: { subscription } } = client.auth.onAuthStateChange(async (event, currentSession) => {
-        console.log(`[Supabase Auth] onAuthStateChange event: ${event}`);
         if (!isMounted) return;
 
         if (currentSession?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION')) {
@@ -181,11 +204,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const switchRole = (role: Role) => {
-    if (!user) return;
-    setUser(prev => prev ? { ...prev, role } : null);
-  };
-
   const logout = async () => {
     setLoading(true);
     try {
@@ -198,8 +216,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setUser(null);
       setSession(null);
-      localStorage.removeItem('unikorn360_demo_session');
-      localStorage.removeItem('auth_user');
       setLoading(false);
     }
   };
@@ -214,7 +230,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isSupabaseConnected,
         loginWithGoogle: loginWithGoogleHandler,
         logout,
-        switchRole,
+        refreshAuth,
       }}
     >
       {children}

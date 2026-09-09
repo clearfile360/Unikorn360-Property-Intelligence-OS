@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from './context/AuthContext';
 import { useProperties } from './context/PropertyContext';
 import { LoginPage } from './components/auth/LoginPage';
+import { PendingAccessView } from './components/auth/PendingAccessView';
 import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { PropertiesPage } from './pages/PropertiesPage';
@@ -30,12 +31,14 @@ import {
   ChevronDown,
   Activity,
   Loader2,
-  Globe2
+  Globe2,
+  AlertTriangle,
+  X
 } from 'lucide-react';
 
 export function App() {
   const { user, isAuthenticated, loading, logout } = useAuth();
-  const { selectedProperty, setSelectedProperty } = useProperties();
+  const { selectedProperty, setSelectedProperty, error, clearError, refreshData } = useProperties();
 
   // Primary view routing: 'landing' | 'login' | 'app'
   const [view, setView] = useState<'landing' | 'login' | 'app'>(() => {
@@ -111,7 +114,12 @@ export function App() {
     );
   }
 
-  // 3. Authenticated workspace view
+  // 3. Authenticated user awaiting organization access / role assignment
+  if (isAuthenticated && (user?.hasPendingOrgAccess || user?.role === 'PENDING' || !user?.organizationId)) {
+    return <PendingAccessView />;
+  }
+
+  // 4. Authenticated workspace view
   const tngisConfig = getTNGISConfig();
 
   const handleOpenPropertyCard = (prop: Property) => {
@@ -312,6 +320,30 @@ export function App() {
           ))}
         </div>
       </header>
+
+      {/* Global Error Banner */}
+      {error && (
+        <div className="bg-red-50 border-b border-red-200 px-4 py-2.5 text-xs text-red-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <span className="font-medium">{error}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => refreshData()}
+              className="text-xs font-bold text-red-900 underline hover:no-underline cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              onClick={clearError}
+              className="p-1 hover:bg-red-100 rounded text-red-600 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main App Content Viewport */}
       <main className="flex-1 pb-16">

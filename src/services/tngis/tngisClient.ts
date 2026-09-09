@@ -51,12 +51,10 @@ export async function executeTNGISRequest<T = any>(options: TNGISRequestOptions)
     }
   }
 
-  // 2. Determine URL
-  const baseUrl = options.baseUrlType === 'inside_boundary' 
-    ? config.inside_boundary_base_url 
-    : config.generic_api_base_url;
+  // Determine endpoint identifier
+  const cleanEndpoint = options.endpoint.startsWith('/') ? options.endpoint : `/${options.endpoint}`;
 
-  // We proxy through our full-stack Express server route `/api/tngis/proxy` to eliminate CORS and enforce logging
+  // We proxy through our full-stack Express server route `/api/tngis/proxy`
   const proxyEndpoint = '/api/tngis/proxy';
 
   try {
@@ -69,12 +67,13 @@ export async function executeTNGISRequest<T = any>(options: TNGISRequestOptions)
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        targetUrl: `${baseUrl}${options.endpoint.startsWith('/') ? options.endpoint : `/${options.endpoint}`}`,
+        targetUrl: cleanEndpoint,
         method: options.method,
         params: options.params,
         body: options.body,
         mode: config.mode,
         appName: config.app_name,
+        baseUrlType: options.baseUrlType,
       }),
       signal: controller.signal,
     });
@@ -83,7 +82,8 @@ export async function executeTNGISRequest<T = any>(options: TNGISRequestOptions)
     const latency = Date.now() - startTime;
 
     if (!response.ok) {
-      const errText = await response.text();
+      const errJson = await response.json().catch(() => null);
+      const errText = errJson?.error || `HTTP ${response.status}`;
       logAudit({
         action: `TNGIS_${options.endpoint}`,
         api_endpoint: options.endpoint,
@@ -112,7 +112,7 @@ export async function executeTNGISRequest<T = any>(options: TNGISRequestOptions)
     if (options.cacheKey && resJson) {
       const ttl = options.cacheTtlMs || 5 * 60 * 1000; // 5 mins default
       memoryCache.set(options.cacheKey, {
-        data: resJson.data || resJson,
+        data: resJson.data !== undefined ? resJson.data : resJson,
         expiry: Date.now() + ttl,
       });
     }
@@ -131,8 +131,8 @@ export async function executeTNGISRequest<T = any>(options: TNGISRequestOptions)
       status: 200,
       data: resJson.data !== undefined ? resJson.data : resJson,
       latency_ms: latency,
-      is_demo: Boolean(resJson.is_demo || config.mode === 'DEMO'),
-      source: (resJson.is_demo || config.mode === 'DEMO') ? 'DEMO_SYNTHETIC' : 'TNGIS_API',
+      is_demo: Boolean(resJson.is_demo),
+      source: resJson.source || (config.mode === 'DEMO' ? 'DEMO_SYNTHETIC' : 'TNGIS_API'),
       cached: false,
       raw_response: resJson,
     };

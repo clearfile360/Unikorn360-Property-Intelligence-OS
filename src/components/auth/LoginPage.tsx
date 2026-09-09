@@ -58,13 +58,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold tracking-tight text-slate-900">GIS360<span className="font-medium text-teal-600"> Intelligence</span></span>
+                  <span className="text-xl font-bold tracking-tight text-slate-900">Unikorn360 <span className="font-medium text-teal-600">GeoProperty</span></span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                    GOVTECH
+                    ENTERPRISE
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium tracking-wide">
-                  Tamil Nadu Cadastral & Municipal Spatial Platform
+                  AI-Powered GIS Property Assessment Intelligence
                 </div>
               </div>
             </div>
@@ -167,10 +167,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                Official Sign In
+                Sign in to your workspace
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Sign in with your verified organization Google account via Supabase enterprise authentication.
+                Secure authentication powered by Supabase.
               </p>
             </div>
 
@@ -186,11 +186,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
               <button
                 onClick={handleGoogleLogin}
                 disabled={authLoading || isGoogleConnecting}
-                className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 active:bg-black text-white rounded-xl flex items-center justify-center gap-3 transition-all cursor-pointer font-semibold text-xs shadow-md shadow-slate-900/10 disabled:opacity-50"
+                className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white rounded-xl flex items-center justify-center gap-3 transition-all cursor-pointer font-semibold text-xs shadow-md shadow-teal-600/10 disabled:opacity-50"
               >
                 {isGoogleConnecting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-teal-400" />
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
                     <span>Connecting to Google OAuth...</span>
                   </>
                 ) : (
@@ -213,7 +213,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
                         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
                       />
                     </svg>
-                    <span>Sign in with Google Account</span>
+                    <span>Continue with Google</span>
                   </>
                 )}
               </button>
@@ -231,7 +231,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 leading-normal">
-                Access is restricted to authorized government personnel, spatial analysts, and ULB revenue officers.
+                Secure enterprise session managed via Supabase OAuth 2.0 with role-based access control.
               </p>
             </div>
 
@@ -249,7 +249,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
           </div>
 
           <div className="text-center text-xs text-slate-400">
-            Government of Tamil Nadu • TNGIS GeoProperty Intelligence
+            Unikorn360 GeoProperty • Enterprise Property Intelligence
           </div>
 
         </div>

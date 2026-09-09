@@ -51,37 +51,37 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
       <div 
-        className="relative w-full max-w-2xl bg-[#0F0F0F] rounded-2xl border border-[#262626] shadow-2xl shadow-black/90 p-6 sm:p-8 overflow-hidden max-h-[90vh] overflow-y-auto"
+        className="relative w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 overflow-hidden max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-lg bg-[#181818] text-[#888888] hover:text-white border border-[#282828] transition cursor-pointer"
+          className="absolute top-4 right-4 p-2 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-900 border border-slate-200 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {submitted ? (
           <div className="text-center py-8 space-y-4">
-            <div className="w-16 h-16 rounded-full bg-[#132A1C] border border-[#255C3A] text-[#3ECF8E] flex items-center justify-center mx-auto shadow-lg shadow-[#3ECF8E]/20">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
-            <h3 className="text-2xl font-serif text-white font-bold" style={{ fontFamily: 'Georgia, serif' }}>
+            <h3 className="text-2xl font-serif text-slate-900 font-bold" style={{ fontFamily: 'Georgia, serif' }}>
               {modal.successTitle}
             </h3>
 
-            <p className="text-sm text-[#AAAAAA] max-w-md mx-auto leading-relaxed">
+            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
               {modal.successDesc
                 .replace('{name}', formData.name)
                 .replace('{email}', formData.email)
                 .replace('{organization}', formData.organization || 'your organization')}
             </p>
 
-            <div className="p-4 rounded-xl bg-[#141414] border border-[#222222] text-xs text-[#888888] max-w-md mx-auto text-left space-y-1">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 max-w-md mx-auto text-left space-y-1">
               <div><strong>{modal.successJur || modal.jurisdictionLabel}:</strong> {formData.jurisdiction}</div>
               <div><strong>{modal.successVol || modal.parcelVolumeLabel}:</strong> {formData.parcelVolume}</div>
               <div><strong>{modal.successPlatform || 'Platform'}:</strong> Unikorn360 GeoProperty Enterprise Edition</div>
@@ -89,7 +89,7 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
 
             <button
               onClick={onClose}
-              className="px-6 py-2.5 bg-[#3ECF8E] text-black font-bold text-xs rounded-xl hover:bg-[#34B87D] transition cursor-pointer"
+              className="px-6 py-2.5 bg-teal-600 text-white font-bold text-xs rounded-xl hover:bg-teal-700 transition cursor-pointer shadow-sm"
             >
               {modal.returnBtn}
             </button>
@@ -97,15 +97,15 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#161616] border border-[#262626] text-[10px] font-bold text-[#3ECF8E] uppercase tracking-[0.2em] mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[10px] font-bold text-teal-700 uppercase tracking-[0.2em] mb-3">
                 {modal.tag}
               </div>
               
-              <h3 className="text-2xl sm:text-3xl font-serif text-white font-bold" style={{ fontFamily: 'Georgia, serif' }}>
+              <h3 className="text-2xl sm:text-3xl font-serif text-slate-900 font-bold" style={{ fontFamily: 'Georgia, serif' }}>
                 {modal.title}
               </h3>
               
-              <p className="text-xs text-[#888888] mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 {modal.subtitle}
               </p>
             </div>
@@ -114,8 +114,8 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
               
               {/* Full Name */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#CCCCCC] flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#777777]" />
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-slate-400" />
                   <span>{modal.nameLabel}</span>
                 </label>
                 <input
@@ -124,14 +124,14 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder={modal.namePlaceholder || "e.g., S. Vignesh"}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs placeholder-[#555555] focus:outline-none focus:border-[#3ECF8E] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white transition"
                 />
               </div>
 
               {/* Official Email */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#CCCCCC] flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#777777]" />
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-slate-400" />
                   <span>{modal.emailLabel}</span>
                 </label>
                 <input
@@ -140,14 +140,14 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder={modal.emailPlaceholder || "vignesh@municipality.gov.in"}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs placeholder-[#555555] focus:outline-none focus:border-[#3ECF8E] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white transition"
                 />
               </div>
 
               {/* Phone */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#CCCCCC] flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#777777]" />
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" />
                   <span>{modal.phoneLabel}</span>
                 </label>
                 <input
@@ -156,14 +156,14 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="+91 98400 00000"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs placeholder-[#555555] focus:outline-none focus:border-[#3ECF8E] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white transition"
                 />
               </div>
 
               {/* Organization / ULB */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#CCCCCC] flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-[#777777]" />
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-slate-400" />
                   <span>{modal.orgLabel}</span>
                 </label>
                 <input
@@ -172,20 +172,20 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
                   value={formData.organization}
                   onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
                   placeholder="e.g. Tambaram City Municipal Corporation"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs placeholder-[#555555] focus:outline-none focus:border-[#3ECF8E] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white transition"
                 />
               </div>
 
               {/* Jurisdiction */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#CCCCCC] flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#777777]" />
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
                   <span>{modal.jurisdictionLabel}</span>
                 </label>
                 <select
                   value={formData.jurisdiction}
                   onChange={(e) => setFormData({ ...formData, jurisdiction: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs focus:outline-none focus:border-[#3ECF8E] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-teal-600 focus:bg-white transition"
                 >
                   <option value="Tamil Nadu (Urban Local Body)">{modal.jurisdictionOptions.tnUlb}</option>
                   <option value="Greater Chennai Corporation Zone">{modal.jurisdictionOptions.gccZone}</option>
@@ -196,14 +196,14 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
 
               {/* Parcel Volume */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#CCCCCC] flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-[#777777]" />
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-slate-400" />
                   <span>{modal.parcelVolumeLabel}</span>
                 </label>
                 <select
                   value={formData.parcelVolume}
                   onChange={(e) => setFormData({ ...formData, parcelVolume: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs focus:outline-none focus:border-[#3ECF8E] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-teal-600 focus:bg-white transition"
                 >
                   <option value="Under 10,000 Parcels (Pilot Ward)">{modal.parcelVolumeOptions.under10k}</option>
                   <option value="10,000 - 50,000 Parcels">{modal.parcelVolumeOptions.from10kTo50k}</option>
@@ -216,7 +216,7 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
 
             {/* Additional Notes */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#CCCCCC]">
+              <label className="text-xs font-medium text-slate-700">
                 {modal.notesLabel}
               </label>
               <textarea
@@ -224,25 +224,25 @@ export const PilotRequestModal: React.FC<PilotRequestModalProps> = ({ isOpen, on
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 placeholder={modal.notesPlaceholder || "Mention specific wards, commercial corridors, or existing TNGIS integration requirements..."}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#161616] border border-[#262626] text-white text-xs placeholder-[#555555] focus:outline-none focus:border-[#3ECF8E] transition resize-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white transition resize-none"
               />
             </div>
 
             {/* Submit Button */}
             <div className="pt-2 flex items-center justify-between gap-4">
-              <div className="text-[11px] text-[#777777] flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#3ECF8E]" />
+              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
                 <span>{modal.privacyNote}</span>
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-3 bg-[#3ECF8E] hover:bg-[#34B87D] text-black font-bold text-xs rounded-xl shadow-lg shadow-[#3ECF8E]/20 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
                     <span>{modal.submittingBtn}</span>
                   </>
                 ) : (

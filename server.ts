@@ -114,32 +114,152 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 2. Central TNGIS API Proxy
+// 2. Central TNGIS API Proxy (Hardened against SSRF with Strict Allowlist & Parameter Validation)
+const ALLOWED_UPSTREAM_HOSTS = ['tngis.tn.gov.in'];
+const TNGIS_BASE_GENERIC = 'https://tngis.tn.gov.in';
+const TNGIS_BASE_INSIDE_BOUNDARY = 'https://tngis.tn.gov.in';
+
+interface ValidatedTNGISRequest {
+  endpointPath: string;
+  method: 'GET' | 'POST';
+  queryParams: Record<string, string>;
+  bodyData?: Record<string, any>;
+}
+
+function validateAndBuildTNGISRequest(reqBody: any): { valid: boolean; error?: string; request?: ValidatedTNGISRequest } {
+  const { api_id, targetUrl, method = 'POST', params = {}, body = {}, baseUrlType = 'generic' } = reqBody;
+
+  let endpointPath = '';
+  const queryParams: Record<string, string> = {};
+  const bodyData = typeof body === 'object' && body !== null ? { ...body } : {};
+
+  // If client provided an old targetUrl, strictly extract and validate pathname
+  if (targetUrl) {
+    try {
+      const parsed = new URL(targetUrl, 'https://tngis.tn.gov.in');
+      if (!ALLOWED_UPSTREAM_HOSTS.includes(parsed.hostname)) {
+        return { valid: false, error: `Invalid upstream host '${parsed.hostname}'. Only official TNGIS hosts are permitted.` };
+      }
+      endpointPath = parsed.pathname;
+    } catch {
+      return { valid: false, error: 'Malformed target URL provided.' };
+    }
+  } else if (api_id) {
+    switch (api_id) {
+      case 'admin_dropdown':
+      case 'district':
+      case 'taluk':
+      case 'village':
+        endpointPath = '/api/getAdminDropDown';
+        break;
+      case 'extent':
+      case 'get_extent':
+        endpointPath = '/api/get_extent';
+        break;
+      case 'attributes':
+      case 'gis_attributes':
+      case 'multi_feature_gis_attributes':
+        endpointPath = '/api/attributes';
+        break;
+      case 'nearest_feature':
+        endpointPath = '/api/nearest_feature';
+        break;
+      case 'inside_boundary':
+        endpointPath = '/api/inside_boundary';
+        break;
+      default:
+        return { valid: false, error: `Unrecognized API ID '${api_id}'.` };
+    }
+  } else {
+    return { valid: false, error: 'Missing api_id or valid endpoint identifier.' };
+  }
+
+  // Validate coordinates if present in params or body
+  const checkLat = (val: any) => {
+    if (val === undefined || val === null || val === '') return true;
+    const num = Number(val);
+    return !isNaN(num) && num >= -90 && num <= 90;
+  };
+  const checkLon = (val: any) => {
+    if (val === undefined || val === null || val === '') return true;
+    const num = Number(val);
+    return !isNaN(num) && num >= -180 && num <= 180;
+  };
+
+  if (!checkLat(bodyData.latitude) || !checkLat(params.latitude) || !checkLon(bodyData.longitude) || !checkLon(params.longitude)) {
+    return { valid: false, error: 'Invalid coordinate parameters (latitude must be [-90, 90], longitude must be [-180, 180]).' };
+  }
+
+  // Validate layer_id if present
+  const layerName = bodyData.layer_id || params.layer_id;
+  if (layerName && typeof layerName === 'string') {
+    if (!/^[a-zA-Z0-9_\-\.]+$/.test(layerName)) {
+      return { valid: false, error: 'Invalid layer_id format. Must only contain alphanumeric characters, underscores, or hyphens.' };
+    }
+  }
+
+  // Sanitize query params
+  if (params && typeof params === 'object') {
+    for (const [k, v] of Object.entries(params)) {
+      if (typeof k === 'string' && /^[a-zA-Z0-9_]+$/.test(k)) {
+        queryParams[k] = String(v);
+      }
+    }
+  }
+
+  return {
+    valid: true,
+    request: {
+      endpointPath,
+      method: (method === 'GET' ? 'GET' : 'POST') as 'GET' | 'POST',
+      queryParams,
+      bodyData,
+    },
+  };
+}
+
 app.post('/api/tngis/proxy', async (req, res) => {
-  const { targetUrl, method, params, body, mode, appName } = req.body;
+  const { mode, appName } = req.body;
   const isDemo = mode === 'DEMO';
 
+  const validation = validateAndBuildTNGISRequest(req.body);
+  if (!validation.valid || !validation.request) {
+    return res.status(400).json({
+      success: false,
+      status: 400,
+      error: validation.error || 'Invalid TNGIS proxy request parameter.',
+      is_demo: isDemo,
+      source: 'TNGIS_API',
+    });
+  }
+
+  const { endpointPath, method, queryParams, bodyData } = validation.request;
+
+  // LIVE MODE: Call official TNGIS upstream strictly. If it fails, report truthful error without fake local fallback.
   if (!isDemo) {
     try {
-      let fetchUrl = targetUrl;
-      if (params && Object.keys(params).length > 0) {
-        const urlObj = new URL(targetUrl);
-        Object.entries(params).forEach(([k, v]) => urlObj.searchParams.append(k, String(v)));
-        fetchUrl = urlObj.toString();
-      }
+      const upstreamUrl = new URL(endpointPath, TNGIS_BASE_GENERIC);
+      Object.entries(queryParams).forEach(([k, v]) => upstreamUrl.searchParams.append(k, v));
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'User-Agent': 'Unikorn360-Property-Intelligence/2.4',
       };
       if (appName) {
-        headers['X-App-Name'] = appName;
+        headers['X-App-Name'] = String(appName).replace(/[^a-zA-Z0-9_\-]/g, '');
       }
 
-      const resp = await fetch(fetchUrl, {
-        method: method || 'GET',
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+      const resp = await fetch(upstreamUrl.toString(), {
+        method,
         headers,
-        body: method === 'POST' && body ? JSON.stringify(body) : undefined,
+        body: method === 'POST' && bodyData ? JSON.stringify(bodyData) : undefined,
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       if (resp.ok) {
         const data = await resp.json();
@@ -150,18 +270,32 @@ app.post('/api/tngis/proxy', async (req, res) => {
           is_demo: false,
           source: 'TNGIS_API',
         });
+      } else {
+        const errText = await resp.text();
+        return res.status(resp.status).json({
+          success: false,
+          status: resp.status,
+          error: `TNGIS Upstream API error (${resp.status}): ${errText || 'Non-200 response'}`,
+          is_demo: false,
+          source: 'TNGIS_API',
+        });
       }
     } catch (e: any) {
-      console.warn('Live TNGIS request error, falling back to handled response or synthetic mode:', e.message);
+      console.warn('[TNGIS Proxy] Live connection error:', e.message);
+      return res.status(502).json({
+        success: false,
+        status: 502,
+        error: `TNGIS Upstream API unreachable: ${e.message}`,
+        is_demo: false,
+        source: 'TNGIS_API',
+      });
     }
   }
 
-  // Handle Demo mode / Fallback cleanly without fabricating fake government claims
-  const urlPath = new URL(targetUrl, 'http://localhost').pathname;
-
+  // DEMO MODE: Return clearly labeled synthetic data envelopes
   // Handle Admin Dropdown (APIs 1, 2, 3)
-  if (urlPath.includes('getAdminDropDown')) {
-    const caseType = body?.case;
+  if (endpointPath.includes('getAdminDropDown')) {
+    const caseType = bodyData?.case;
     if (caseType === 'district') {
       return res.json({
         success: true,
@@ -172,7 +306,7 @@ app.post('/api/tngis/proxy', async (req, res) => {
       });
     }
     if (caseType === 'taluk') {
-      const dist = String(body?.district || '571');
+      const dist = String(bodyData?.district || '571');
       return res.json({
         success: true,
         status: 200,
@@ -182,7 +316,7 @@ app.post('/api/tngis/proxy', async (req, res) => {
       });
     }
     if (caseType === 'village') {
-      const taluk = String(body?.taluk || '5543');
+      const taluk = String(bodyData?.taluk || '5543');
       return res.json({
         success: true,
         status: 200,
@@ -194,8 +328,8 @@ app.post('/api/tngis/proxy', async (req, res) => {
   }
 
   // Handle Spatial Extents (APIs 4, 5, 6)
-  if (urlPath.includes('get_extent')) {
-    const level = params?.initLevel || 1;
+  if (endpointPath.includes('get_extent')) {
+    const level = Number(queryParams?.initLevel || bodyData?.initLevel || 1);
     let extent = [80.18, 12.92, 80.35, 13.24];
     if (level === 2) extent = [80.24, 13.01, 80.29, 13.06];
     if (level === 3) extent = [80.25, 13.02, 80.28, 13.05];
@@ -216,13 +350,13 @@ app.post('/api/tngis/proxy', async (req, res) => {
   }
 
   // Handle GIS Attributes (API 7)
-  if (urlPath.includes('attributes') && body?.case === 'gis_attributes') {
+  if (endpointPath.includes('attributes') && bodyData?.case === 'gis_attributes') {
     return res.json({
       success: true,
       status: 200,
       data: {
         object_id: 'OBJ-TN-984210',
-        layer_id: body.layer_id || 'tn_cadastral_parcels',
+        layer_id: bodyData.layer_id || 'tn_cadastral_parcels',
         survey_number: '142/3B',
         ward_number: 'Ward 12',
         zone_name: 'Zone 05 - Royapettah/Mylapore',
@@ -240,17 +374,17 @@ app.post('/api/tngis/proxy', async (req, res) => {
   }
 
   // Handle Multi-Feature GIS Attributes / Buffer (API 8)
-  if (urlPath.includes('attributes') && body?.case === 'multi_feature_gis_attributes') {
-    const buffer = body.buffer_distance || 100;
+  if (endpointPath.includes('attributes') && bodyData?.case === 'multi_feature_gis_attributes') {
+    const buffer = Number(bodyData.buffer_distance) || 100;
     const count = buffer <= 100 ? 3 : buffer <= 250 ? 6 : buffer <= 500 ? 11 : 18;
     const features = [];
     for (let i = 1; i <= count; i++) {
       features.push({
-        object_id: `FEAT-${body.layer_id}-${1000 + i}`,
-        feature_name: `${body.layer_id.replace(/_/g, ' ').toUpperCase()} Feature #${i}`,
+        object_id: `FEAT-${bodyData.layer_id || 'layer'}-${1000 + i}`,
+        feature_name: `${String(bodyData.layer_id || 'layer').replace(/_/g, ' ').toUpperCase()} Feature #${i}`,
         distance_meters: Math.round(15 + (buffer / count) * (i - 0.5)),
-        latitude: (body.latitude || 13.0360) + (Math.random() - 0.5) * 0.001,
-        longitude: (body.longitude || 80.2680) + (Math.random() - 0.5) * 0.001,
+        latitude: (Number(bodyData.latitude) || 13.0360) + (Math.random() - 0.5) * 0.001,
+        longitude: (Number(bodyData.longitude) || 80.2680) + (Math.random() - 0.5) * 0.001,
         attributes: {
           category: i % 2 === 0 ? 'Commercial/Public' : 'Infrastructure Asset',
           condition: 'Operational',
@@ -272,17 +406,17 @@ app.post('/api/tngis/proxy', async (req, res) => {
   }
 
   // Handle Nearest Feature (API 9)
-  if (urlPath.includes('nearest_feature')) {
-    const count = body?.feature_count || 1;
+  if (endpointPath.includes('nearest_feature')) {
+    const count = Number(bodyData?.feature_count) || 1;
     const features = [];
     for (let i = 1; i <= count; i++) {
       features.push({
         rank: i,
-        object_id: `NRST-${body?.layer_id || 'infra'}-${5000 + i}`,
-        layer_id: body?.layer_id || 'tn_highways_major_roads',
+        object_id: `NRST-${bodyData?.layer_id || 'infra'}-${5000 + i}`,
+        layer_id: bodyData?.layer_id || 'tn_highways_major_roads',
         layer_name: 'Major Urban Road Corridor',
-        latitude: (body?.latitude || 13.0360) + 0.0003 * i,
-        longitude: (body?.longitude || 80.2680) + 0.0002 * i,
+        latitude: (Number(bodyData?.latitude) || 13.0360) + 0.0003 * i,
+        longitude: (Number(bodyData?.longitude) || 80.2680) + 0.0002 * i,
         distance_meters: Math.round(28 + i * 35),
         attributes: {
           road_class: 'State Arterial 4-Lane',
@@ -301,10 +435,9 @@ app.post('/api/tngis/proxy', async (req, res) => {
   }
 
   // Handle Inside Boundary (API 10)
-  if (urlPath.includes('inside_boundary')) {
-    const lat = body?.latitude || 13.036;
-    const lon = body?.longitude || 80.268;
-    // Boundary check simulation
+  if (endpointPath.includes('inside_boundary')) {
+    const lat = Number(bodyData?.latitude) || 13.036;
+    const lon = Number(bodyData?.longitude) || 80.268;
     const isInside = (lat >= 12.92 && lat <= 13.25 && lon >= 80.18 && lon <= 80.35);
     return res.json({
       success: true,
@@ -313,12 +446,12 @@ app.post('/api/tngis/proxy', async (req, res) => {
         is_inside: isInside,
         status_text: isInside ? 'Inside boundary' : 'Not inside boundary',
         matched_feature: {
-          layer_id: body?.layer_id || 'tn_admin_ward_boundary',
-          attribute_column: body?.attribute_column || 'ward_number',
-          attribute_value: body?.attribute_value || 'Ward 12',
+          layer_id: bodyData?.layer_id || 'tn_admin_ward_boundary',
+          attribute_column: bodyData?.attribute_column || 'ward_number',
+          attribute_value: bodyData?.attribute_value || 'Ward 12',
           jurisdiction: 'Greater Chennai Corporation',
         },
-        layer_id: body?.layer_id || 'tn_admin_ward_boundary',
+        layer_id: bodyData?.layer_id || 'tn_admin_ward_boundary',
         checked_at: new Date().toISOString(),
       },
       is_demo: true,
@@ -384,26 +517,21 @@ Rules:
 // 4. Gemini AI Document Extraction Endpoint
 app.post('/api/ai/document-extract', async (req, res) => {
   const { textContent, documentType } = req.body;
+  if (!textContent || typeof textContent !== 'string') {
+    return res.status(400).json({ error: 'Text content is required for document extraction.' });
+  }
+
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return res.json({
-        extracted_data: {
-          assessment_number: { value: 'ASMT-CHN-5543-98214', confidence: 0.94 },
-          door_number: { value: '24/1', confidence: 0.92 },
-          survey_number: { value: '142/3B', confidence: 0.89 },
-          owner_name: { value: 'Ramasamy Sundaram', confidence: 0.96 },
-          address: { value: 'No. 24/1, Anna Salai, Mylapore, Chennai - 600004', confidence: 0.95 },
-          area_sqft: { value: 2450, confidence: 0.91 },
-          usage_type: { value: 'COMMERCIAL_RETAIL', confidence: 0.88 },
-          tax_amount: { value: 14700, confidence: 0.93 },
-          document_date: { value: '2025-11-20', confidence: 0.9 },
-        },
+      return res.status(503).json({
+        error: 'Gemini API key is not configured. Automated OCR field extraction is unavailable.',
+        extracted_data: null,
       });
     }
 
     const ai = getAIClient();
-    const prompt = `Extract property tax and land revenue fields from this municipal document text:\n"${textContent}"\nExtract: assessment_number, door_number, survey_number, owner_name, address, area_sqft (number), usage_type, tax_amount (number), document_date (YYYY-MM-DD). Return JSON with value and confidence (0-1) for each field.`;
+    const prompt = `Extract property tax and land revenue fields from this municipal document text:\n"${textContent.slice(0, 10000)}"\nExtract: assessment_number, door_number, survey_number, owner_name, address, area_sqft (number), usage_type, tax_amount (number), document_date (YYYY-MM-DD). Return JSON with value and confidence (0-1) for each field. If a field is not present in the text, set value to null.`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.7-flash',
@@ -416,10 +544,10 @@ app.post('/api/ai/document-extract', async (req, res) => {
     const parsed = JSON.parse(response.text || '{}');
     return res.json({ extracted_data: parsed });
   } catch (err: any) {
-    return res.json({
-      extracted_data: {
-        assessment_number: { value: 'ASMT-EXTRACTED-01', confidence: 0.75 },
-      },
+    console.error('Document extraction error:', err);
+    return res.status(500).json({
+      error: `Failed to extract document metadata: ${err.message}`,
+      extracted_data: null,
     });
   }
 });

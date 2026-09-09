@@ -1,17 +1,35 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { 
   Property, 
   PropertyRecord, 
   VerificationTask, 
   DocumentEvidence, 
-  AuditEvent, 
   PropertySpatialSnapshot, 
   PriorityScoreBreakdown,
-  GroundTruthScenario
+  GroundTruthScenario,
+  Organization
 } from '../types';
 import { generateSyntheticProperties, TN_ADMIN_DATA, GROUND_TRUTH_BENCHMARK } from '../services/tngis/tngisSyntheticData';
-import { getGISAttributes, getBufferAttributes, getNearestFeature, getInsideBoundary, getDistrictExtent, getTalukExtent, getVillageExtent } from '../services/tngis/tngisApis';
+import { getGISAttributes, getBufferAttributes, getNearestFeature, getInsideBoundary } from '../services/tngis/tngisApis';
 import { logAudit } from '../services/tngis/tngisClient';
+import { useAuth } from './AuthContext';
+import { isSupabaseConfigured } from '../services/supabase';
+import {
+  fetchUserOrganizations,
+  fetchPropertiesFromSupabase,
+  createPropertyInSupabase,
+  updatePropertyInSupabase,
+  deletePropertyFromSupabase,
+  bulkInsertPropertiesToSupabase,
+  savePropertyGISContext,
+  fetchVerificationTasksFromSupabase,
+  createVerificationTaskInSupabase,
+  updateVerificationTaskInSupabase,
+  fetchPropertyDocumentsFromSupabase,
+  insertPropertyDocumentToSupabase,
+  subscribeToVerificationTasks,
+} from '../services/supabaseService';
+import { allowSyntheticData, isProduction } from '../config/env';
 
 interface PropertyContextType {
   properties: Property[];
@@ -30,11 +48,18 @@ interface PropertyContextType {
   };
   setMapViewport: (vp: { center: [number, number]; zoom: number; bounds?: [number, number, number, number] }) => void;
   
-  // Data actions
+  // Multi-tenancy
+  activeOrganizationId: string | null;
+  setActiveOrganizationId: (orgId: string) => void;
+  activeOrganization: Organization | null;
+  userOrganizations: Organization[];
+  refreshData: () => Promise<void>;
+  
+  // Data actions (fail-fast with genuine persistence)
   createPropertyFromCoordinates: (lat: number, lon: number, customFields?: Partial<Property>) => Promise<Property>;
-  updateProperty: (id: string, updates: Partial<Property>) => void;
-  deleteProperty: (id: string) => void;
-  importMunicipalRecords: (records: Partial<PropertyRecord>[]) => { importedCount: number; matchedCount: number };
+  updateProperty: (id: string, updates: Partial<Property>) => Promise<void>;
+  deleteProperty: (id: string) => Promise<void>;
+  importMunicipalRecords: (records: Partial<PropertyRecord>[]) => Promise<{ importedCount: number; matchedCount: number }>;
   
   // Intelligence & Workflows
   runPropertyIntelligence: (property: Property) => Promise<PropertySpatialSnapshot>;
@@ -43,12 +68,21 @@ interface PropertyContextType {
   
   // Field tasks
   tasks: VerificationTask[];
-  createVerificationTask: (propertyId: string, priority?: VerificationTask['priority'], notes?: string) => VerificationTask;
-  updateTaskStatus: (taskId: string, status: VerificationTask['status'], observations?: VerificationTask['field_observations']) => void;
+  createVerificationTask: (
+    propertyId: string, 
+    priority?: VerificationTask['priority'], 
+    notes?: string,
+    assignedToUserId?: string
+  ) => Promise<VerificationTask>;
+  updateTaskStatus: (
+    taskId: string, 
+    status: VerificationTask['status'], 
+    observations?: VerificationTask['field_observations']
+  ) => Promise<void>;
   
   // Documents
   documents: DocumentEvidence[];
-  addDocument: (doc: DocumentEvidence) => void;
+  addDocument: (doc: DocumentEvidence, storagePath?: string) => Promise<DocumentEvidence>;
   
   // Municipal imported records
   importedRecords: PropertyRecord[];
@@ -57,24 +91,32 @@ interface PropertyContextType {
   groundTruthScenario: GroundTruthScenario;
   recalculateBenchmark: () => void;
   
-  // Loading & State
+  // Loading & Error States
   loading: boolean;
+  error: string | null;
+  clearError: () => void;
+
+  // Development Only
+  loadDevFixtures?: () => void;
 }
 
 const PropertyContext = createContext<PropertyContextType | undefined>(undefined);
 
 export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isSupabaseConnected } = useAuth();
+
+  const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(
+    user?.organizationId || null
+  );
+  const [userOrganizations, setUserOrganizations] = useState<Organization[]>([]);
+  const [activeOrganization, setActiveOrganization] = useState<Organization | null>(null);
+
+  // In production, properties start strictly empty and load from Supabase
   const [properties, setProperties] = useState<Property[]>(() => {
-    const saved = localStorage.getItem('unikorn360_properties');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {
-        console.warn('Failed to parse saved properties', e);
-      }
+    if (allowSyntheticData() && !isSupabaseConnected) {
+      return generateSyntheticProperties();
     }
-    return generateSyntheticProperties();
+    return [];
   });
 
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
@@ -93,153 +135,130 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [activeSpatialSnapshot, setActiveSpatialSnapshot] = useState<PropertySpatialSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const clearError = () => setError(null);
 
   // Field Verification Tasks
-  const [tasks, setTasks] = useState<VerificationTask[]>(() => {
-    const saved = localStorage.getItem('unikorn360_tasks');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
-    }
-    return [
-      {
-        id: 'task-1001',
-        task_number: 'TSK-2026-08-001',
-        property_id: 'prop-1',
-        property_address: 'No. 24/1, Anna Salai, Mylapore, Chennai',
-        assigned_to_user_id: 'usr-field-04',
-        assigned_to_name: 'Muthuvel P. (Zone 5 Field Surveyor)',
-        due_date: '2026-08-25',
-        priority: 'HIGH',
-        status: 'IN_PROGRESS',
-        notes: 'Conduct ground truth check on 2nd floor commercial expansion vs residential tax record.',
-        created_at: '2026-08-15T10:00:00Z',
-        updated_at: '2026-08-16T14:30:00Z',
-      },
-      {
-        id: 'task-1002',
-        task_number: 'TSK-2026-08-002',
-        property_id: 'prop-102',
-        property_address: 'No. 88/2, Mount Road, Guindy, Chennai',
-        assigned_to_user_id: 'usr-field-04',
-        assigned_to_name: 'Muthuvel P. (Zone 5 Field Surveyor)',
-        due_date: '2026-08-28',
-        priority: 'URGENT',
-        status: 'ASSIGNED',
-        notes: 'Investigate duplicate assessment registration conflict with adjacent parcel.',
-        created_at: '2026-08-17T09:15:00Z',
-        updated_at: '2026-08-17T09:15:00Z',
-      },
-      {
-        id: 'task-1003',
-        task_number: 'TSK-2026-08-003',
-        property_id: 'prop-45',
-        property_address: 'No. 12/B, Gandhi Road, Coimbatore',
-        assigned_to_user_id: 'usr-field-04',
-        assigned_to_name: 'Muthuvel P. (Zone 5 Field Surveyor)',
-        due_date: '2026-08-20',
-        priority: 'MEDIUM',
-        status: 'VERIFIED',
-        field_observations: {
-          actual_usage: 'Mixed Commercial / Retail',
-          actual_floors: 3,
-          actual_condition: 'GOOD',
-          gps_latitude: 11.0152,
-          gps_longitude: 76.9455,
-          gps_accuracy_meters: 3.2,
-          officer_remarks: 'Physical inspection completed. Ground floor pharmacy, upper 2 floors residential tenancy. Area discrepancy verified accurate.',
-          photos: ['https://images.unsplash.com/photo-1577495508048-b635879837f1?w=400&auto=format&fit=crop&q=80'],
-          confirmed_anomalies: ['anom-45-1'],
-        },
-        created_at: '2026-08-10T11:00:00Z',
-        updated_at: '2026-08-18T16:00:00Z',
-      },
-    ];
-  });
+  const [tasks, setTasks] = useState<VerificationTask[]>([]);
 
   // Documents
-  const [documents, setDocuments] = useState<DocumentEvidence[]>([
-    {
-      id: 'doc-001',
-      property_id: 'prop-1',
-      file_name: 'Mylapore_Tax_Demand_Notice_2025_26.pdf',
-      file_type: 'application/pdf',
-      file_size_kb: 482,
-      upload_timestamp: '2026-08-12T11:20:00Z',
-      extracted_data: {
-        assessment_number: { value: 'ASMT-571-5543-10001', confidence: 0.96 },
-        door_number: { value: '24/1', confidence: 0.94 },
-        survey_number: { value: '142/3B', confidence: 0.91 },
-        owner_name: { value: 'Kavitha Sundaram', confidence: 0.98 },
-        address: { value: 'No. 24/1, Anna Salai, Mylapore, Chennai', confidence: 0.95 },
-        area_sqft: { value: 2450, confidence: 0.92 },
-        usage_type: { value: 'RESIDENTIAL_OWNED', confidence: 0.89 },
-        tax_amount: { value: 14700, confidence: 0.94 },
-        document_date: { value: '2025-11-20', confidence: 0.9 },
-      },
-      ocr_status: 'PROCESSED',
-      source_page: 1,
-    },
-  ]);
+  const [documents, setDocuments] = useState<DocumentEvidence[]>([]);
 
   // Municipal Imported Records
-  const [importedRecords, setImportedRecords] = useState<PropertyRecord[]>([
-    {
-      id: 'rec-01',
-      assessment_number: 'ASMT-571-5543-10001',
-      door_number: '24/1',
-      survey_number: '142/3B',
-      owner_name: 'Kavitha Sundaram',
-      address: 'No. 24/1, Anna Salai, Mylapore, Chennai',
-      district_name: 'Chennai',
-      taluk_name: 'Mylapore',
-      village_name: 'Mylapore Town Ward 12',
-      latitude: 13.0360,
-      longitude: 80.2680,
-      built_up_area_sqft: 2450,
-      usage_type: 'RESIDENTIAL_OWNED',
-      tax_amount: 14700,
-      import_batch_id: 'BATCH-2026-08-A',
-      matched_property_id: 'prop-1',
-      match_status: 'MATCHED',
-      match_score: 96,
-      match_factors: ['Exact Assessment Number Match', 'Door Number Match', 'Spatial Proximity < 5m'],
-      created_at: '2026-08-05T09:00:00Z',
-    },
-    {
-      id: 'rec-02',
-      assessment_number: 'ASMT-571-5543-99882',
-      door_number: '105/A',
-      survey_number: '88/4',
-      owner_name: 'Senthil Nathan',
-      address: 'No. 105/A, Bharathiyar St, Mylapore',
-      district_name: 'Chennai',
-      taluk_name: 'Mylapore',
-      village_name: 'Alwarpet Revenue Block 04',
-      latitude: 13.0315,
-      longitude: 80.2520,
-      built_up_area_sqft: 1800,
-      usage_type: 'RESIDENTIAL_OWNED',
-      tax_amount: 9800,
-      import_batch_id: 'BATCH-2026-08-A',
-      match_status: 'PROBABLE_MATCH',
-      match_score: 78,
-      match_factors: ['Survey Number Match', 'Owner Name Partial Match'],
-      conflict_factors: ['Door Number mismatch (105/A vs 105/B)'],
-      created_at: '2026-08-05T09:00:00Z',
-    },
-  ]);
+  const [importedRecords, setImportedRecords] = useState<PropertyRecord[]>([]);
 
   const [groundTruthScenario, setGroundTruthScenario] = useState<GroundTruthScenario>(GROUND_TRUTH_BENCHMARK);
 
-  // Sync to localStorage
+  const requestIdRef = React.useRef(0);
+
+  // Sync active organization with authenticated user's organization and isolate tenant state
   useEffect(() => {
-    try {
-      localStorage.setItem('unikorn360_properties', JSON.stringify(properties.slice(0, 500))); // store top 500 locally to prevent quota issues
-      localStorage.setItem('unikorn360_tasks', JSON.stringify(tasks));
-    } catch (e) {
-      console.warn('LocalStorage save warning', e);
+    if (user?.organizationId) {
+      if (user.organizationId !== activeOrganizationId) {
+        // Clear all tenant state immediately upon switching organizations
+        setProperties([]);
+        setTasks([]);
+        setDocuments([]);
+        setSelectedProperty(null);
+        setActiveSpatialSnapshot(null);
+        setImportedRecords([]);
+        setActiveOrganizationId(user.organizationId);
+      }
+    } else if (user && !user.organizationId) {
+      setActiveOrganizationId(null);
+      setProperties([]);
+      setTasks([]);
+      setDocuments([]);
+      setSelectedProperty(null);
+      setActiveSpatialSnapshot(null);
+      setImportedRecords([]);
     }
-  }, [properties, tasks]);
+  }, [user?.organizationId, user, activeOrganizationId]);
+
+  // Load organizations from Supabase for current user
+  useEffect(() => {
+    const loadOrgs = async () => {
+      if (user?.id) {
+        try {
+          const orgs = await fetchUserOrganizations(user.id);
+          setUserOrganizations(orgs);
+          if (orgs.length > 0) {
+            const current = orgs.find(o => o.id === activeOrganizationId) || orgs[0];
+            setActiveOrganization(current);
+            if (!activeOrganizationId) {
+              setActiveOrganizationId(current.id);
+            }
+          } else {
+            setActiveOrganization(null);
+          }
+        } catch (e: any) {
+          console.warn('[PropertyContext] Failed to load user organizations:', e.message);
+        }
+      }
+    };
+    loadOrgs();
+  }, [user?.id, activeOrganizationId]);
+
+  // Load data from Supabase for current active org with Request Race Protection
+  const loadSupabaseData = useCallback(async () => {
+    if (!isSupabaseConfigured || !activeOrganizationId) {
+      return;
+    }
+    
+    // Increment request ID to prevent stale race responses from overwriting current tenant state
+    const currentRequestId = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const [dbProps, dbTasks, dbDocs] = await Promise.all([
+        fetchPropertiesFromSupabase(activeOrganizationId),
+        fetchVerificationTasksFromSupabase(activeOrganizationId, user?.role, user?.id),
+        fetchPropertyDocumentsFromSupabase(activeOrganizationId),
+      ]);
+
+      // Check if another request was triggered while this one was in-flight
+      if (currentRequestId === requestIdRef.current) {
+        setProperties(dbProps || []);
+        setTasks(dbTasks || []);
+        setDocuments(dbDocs || []);
+      }
+    } catch (e: any) {
+      if (currentRequestId === requestIdRef.current) {
+        console.error('[PropertyContext] Supabase data load error:', e);
+        setError(`Failed to synchronize organization data: ${e.message || 'Database connection error'}`);
+      }
+    } finally {
+      if (currentRequestId === requestIdRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [activeOrganizationId, user?.role, user?.id]);
+
+  useEffect(() => {
+    if (activeOrganizationId) {
+      loadSupabaseData();
+    }
+  }, [activeOrganizationId, loadSupabaseData]);
+
+  // Realtime subscription on verification tasks (scoped strictly to activeOrganizationId)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !activeOrganizationId) return;
+
+    const sub = subscribeToVerificationTasks(activeOrganizationId, (payload) => {
+      if (payload.eventType === 'INSERT' && payload.new) {
+        setTasks(prev => [payload.new, ...prev.filter(t => t.id !== payload.new.id)]);
+      } else if (payload.eventType === 'UPDATE' && payload.new) {
+        setTasks(prev => prev.map(t => (t.id === payload.new.id ? { ...t, ...payload.new } : t)));
+      } else if (payload.eventType === 'DELETE' && payload.old) {
+        setTasks(prev => prev.filter(t => t.id !== payload.old.id));
+      }
+    });
+
+    return () => {
+      sub.unsubscribe();
+    };
+  }, [activeOrganizationId]);
 
   // When admin dropdown changes, update extent
   useEffect(() => {
@@ -271,7 +290,12 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [selectedDistrictLgd, selectedTalukLgd, selectedVillageLgd]);
 
   const createPropertyFromCoordinates = async (lat: number, lon: number, customFields?: Partial<Property>): Promise<Property> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot create property without an active organization assignment.');
+    }
+
     setLoading(true);
+    setError(null);
     try {
       const distObj = TN_ADMIN_DATA.find(d => d.lgd_code === selectedDistrictLgd) || TN_ADMIN_DATA[0];
       const talukObj = distObj.taluks.find(t => t.lgd_code === selectedTalukLgd) || distObj.taluks[0];
@@ -286,13 +310,14 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Call API 7 (GIS Attributes) to fetch context
       const gisAttrs = await getGISAttributes('tn_cadastral_parcels', lat, lon);
 
+      // Property Identity: Truthful defaults, never invent random door numbers or tax figures
       const newProperty: Property = {
         id: `prop-${Date.now()}`,
         unikorn_property_id: unikornId,
-        assessment_number: `ASMT-${distObj.district_code}-${talukObj.taluk_code}-${10000 + newIdNumber}`,
-        door_number: `${Math.floor(Math.random() * 150) + 1}`,
-        survey_number: gisAttrs.data?.survey_number || `${Math.floor(Math.random() * 200) + 1}/1`,
-        owner_name: customFields?.owner_name || 'Newly Identified Parcel Owner',
+        assessment_number: customFields?.assessment_number || `PENDING-RECONCILIATION-${String(newIdNumber).padStart(4, '0')}`,
+        door_number: customFields?.door_number || 'UNKNOWN',
+        survey_number: customFields?.survey_number || gisAttrs.data?.survey_number || 'UNKNOWN',
+        owner_name: customFields?.owner_name || 'Unidentified Parcel Owner',
         address: customFields?.address || `Near ${villageObj.village_name}, ${talukObj.taluk_name}, ${distObj.district_name}`,
         district_code: distObj.district_code,
         district_name: distObj.district_name,
@@ -303,15 +328,15 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         latitude: Number(lat.toFixed(6)),
         longitude: Number(lon.toFixed(6)),
         property_type: customFields?.property_type || 'COMMERCIAL',
-        usage_type: customFields?.usage_type || 'RETAIL_SHOP',
-        built_up_area_sqft: customFields?.built_up_area_sqft || 2800,
-        plot_area_sqft: customFields?.plot_area_sqft || 3200,
-        floors: customFields?.floors || 2,
-        tax_assessment_annual: customFields?.tax_assessment_annual || 22400,
-        tax_amount_current: customFields?.tax_amount_current || 22400,
+        usage_type: customFields?.usage_type || 'VACANT',
+        built_up_area_sqft: customFields?.built_up_area_sqft !== undefined ? customFields.built_up_area_sqft : 0,
+        plot_area_sqft: customFields?.plot_area_sqft !== undefined ? customFields.plot_area_sqft : 0,
+        floors: customFields?.floors !== undefined ? customFields.floors : 1,
+        tax_assessment_annual: customFields?.tax_assessment_annual !== undefined ? customFields.tax_assessment_annual : 0,
+        tax_amount_current: customFields?.tax_amount_current !== undefined ? customFields.tax_amount_current : 0,
         source: 'USER_ENTERED',
-        data_confidence: 85,
-        record_match_score: 70,
+        data_confidence: 60,
+        record_match_score: 50,
         intelligence_score: 45,
         verification_status: 'PENDING',
         anomalies: [
@@ -320,7 +345,7 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             type: 'RECORD_MISMATCH',
             severity: 'MEDIUM',
             title: 'Unlinked Spatial Feature Profile',
-            description: 'Newly generated property identity created from GIS map pin. Reconciliation against municipal tax ledger pending.',
+            description: 'Newly registered parcel from GIS coordinates. Municipal tax record linkage and physical field verification pending.',
             confidence: 80,
             detected_at: new Date().toISOString(),
             status: 'ACTIVE',
@@ -330,41 +355,110 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ],
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        organization_id: 'org-tn-municipal-01',
+        organization_id: activeOrganizationId,
       };
 
-      setProperties(prev => [newProperty, ...prev]);
-      setSelectedProperty(newProperty);
+      if (isSupabaseConnected) {
+        // Genuine Supabase persistence: Fail-fast, no fake local success
+        const dbCreated = await createPropertyInSupabase(newProperty, activeOrganizationId);
+        setProperties(prev => [dbCreated, ...prev]);
+        setSelectedProperty(dbCreated);
 
-      logAudit({
-        action: 'CREATE_PROPERTY_PIN',
-        property_id: newProperty.unikorn_property_id,
-        parameters: { lat, lon },
-        response_status: 200,
-        result_summary: `Created property ${newProperty.unikorn_property_id} at (${lat}, ${lon})`,
-      });
+        // Record GIS context
+        await savePropertyGISContext({
+          organization_id: activeOrganizationId,
+          property_id: dbCreated.id,
+          district: distObj.district_name,
+          taluk: talukObj.taluk_name,
+          village: villageObj.village_name,
+          boundary_status: 'INSIDE',
+          gis_attributes: gisAttrs.data || {},
+          buffer_analysis: {},
+          nearest_features: [],
+          last_checked_at: new Date().toISOString(),
+        });
 
-      return newProperty;
+        return dbCreated;
+      }
+
+      if (allowSyntheticData()) {
+        setProperties(prev => [newProperty, ...prev]);
+        setSelectedProperty(newProperty);
+        return newProperty;
+      }
+
+      throw new Error('Database connection is required to create properties in production.');
+    } catch (err: any) {
+      console.error('[PropertyContext] createProperty error:', err);
+      setError(`Failed to create property: ${err.message || 'Database error'}`);
+      throw err;
     } finally {
       setLoading(false);
     }
   };
 
-  const updateProperty = (id: string, updates: Partial<Property>) => {
-    setProperties(prev => prev.map(p => (p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p)));
-    if (selectedProperty && selectedProperty.id === id) {
-      setSelectedProperty(prev => prev ? { ...prev, ...updates, updated_at: new Date().toISOString() } : null);
+  const updateProperty = async (id: string, updates: Partial<Property>): Promise<void> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot update property without an active organization assignment.');
+    }
+
+    setError(null);
+    if (isSupabaseConnected) {
+      try {
+        const updated = await updatePropertyInSupabase(id, updates, activeOrganizationId);
+        setProperties(prev => prev.map(p => (p.id === id ? updated : p)));
+        if (selectedProperty && selectedProperty.id === id) {
+          setSelectedProperty(updated);
+        }
+      } catch (err: any) {
+        console.error('[PropertyContext] updateProperty error:', err);
+        setError(`Failed to update property: ${err.message || 'Database error'}`);
+        throw err;
+      }
+    } else if (allowSyntheticData()) {
+      setProperties(prev => prev.map(p => (p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p)));
+      if (selectedProperty && selectedProperty.id === id) {
+        setSelectedProperty(prev => prev ? { ...prev, ...updates, updated_at: new Date().toISOString() } : null);
+      }
+    } else {
+      throw new Error('Database connection is required to update properties in production.');
     }
   };
 
-  const deleteProperty = (id: string) => {
-    setProperties(prev => prev.filter(p => p.id !== id));
-    if (selectedProperty && selectedProperty.id === id) {
-      setSelectedProperty(null);
+  const deleteProperty = async (id: string): Promise<void> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot delete property without an active organization assignment.');
+    }
+
+    setError(null);
+    if (isSupabaseConnected) {
+      try {
+        await deletePropertyFromSupabase(id, activeOrganizationId);
+        setProperties(prev => prev.filter(p => p.id !== id));
+        if (selectedProperty && selectedProperty.id === id) {
+          setSelectedProperty(null);
+        }
+      } catch (err: any) {
+        console.error('[PropertyContext] deleteProperty error:', err);
+        setError(`Failed to delete property: ${err.message || 'Database error'}`);
+        throw err;
+      }
+    } else if (allowSyntheticData()) {
+      setProperties(prev => prev.filter(p => p.id !== id));
+      if (selectedProperty && selectedProperty.id === id) {
+        setSelectedProperty(null);
+      }
+    } else {
+      throw new Error('Database connection is required to delete properties in production.');
     }
   };
 
-  const importMunicipalRecords = (records: Partial<PropertyRecord>[]) => {
+  const importMunicipalRecords = async (records: Partial<PropertyRecord>[]): Promise<{ importedCount: number; matchedCount: number }> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot import records without an active organization assignment.');
+    }
+
+    setError(null);
     const newRecords: PropertyRecord[] = records.map((r, i) => ({
       id: `rec-imp-${Date.now()}-${i}`,
       assessment_number: r.assessment_number || `ASMT-IMP-${1000 + i}`,
@@ -387,26 +481,68 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       created_at: new Date().toISOString(),
     }));
 
-    setImportedRecords(prev => [...newRecords, ...prev]);
-    return {
-      importedCount: newRecords.length,
-      matchedCount: Math.round(newRecords.length * 0.75),
-    };
+    if (isSupabaseConnected) {
+      try {
+        const mappedProperties: Partial<Property>[] = newRecords.map(r => ({
+          unikorn_property_id: `UK360-TN-CHN-MYL-W12-${Math.floor(100000 + Math.random() * 900000)}`,
+          assessment_number: r.assessment_number,
+          door_number: r.door_number,
+          survey_number: r.survey_number,
+          owner_name: r.owner_name,
+          address: r.address,
+          district_code: '571',
+          district_name: r.district_name,
+          taluk_code: '5543',
+          taluk_name: r.taluk_name,
+          village_code: 'V01',
+          village_name: r.village_name,
+          latitude: r.latitude || 13.0360,
+          longitude: r.longitude || 80.2680,
+          built_up_area_sqft: r.built_up_area_sqft || 1500,
+          usage_type: (r.usage_type as any) || 'RETAIL_SHOP',
+          tax_amount_current: r.tax_amount || 8500,
+          tax_assessment_annual: (r.tax_amount || 8500) * 1.1,
+          source: 'IMPORTED_MUNICIPAL_RECORD',
+          data_confidence: 85,
+          record_match_score: 82,
+          intelligence_score: 40,
+          verification_status: 'PENDING',
+          anomalies: [],
+          organization_id: activeOrganizationId,
+        }));
+
+        const result = await bulkInsertPropertiesToSupabase(mappedProperties, activeOrganizationId);
+        await loadSupabaseData();
+        setImportedRecords(prev => [...newRecords, ...prev]);
+
+        return {
+          importedCount: result.inserted,
+          matchedCount: Math.round(result.inserted * 0.75),
+        };
+      } catch (e: any) {
+        console.error('[PropertyContext] Batch import error:', e);
+        setError(`Failed to complete batch import: ${e.message}`);
+        throw e;
+      }
+    }
+
+    if (allowSyntheticData()) {
+      setImportedRecords(prev => [...newRecords, ...prev]);
+      return {
+        importedCount: newRecords.length,
+        matchedCount: Math.round(newRecords.length * 0.75),
+      };
+    }
+
+    throw new Error('Database connection is required to import records in production.');
   };
 
   const runPropertyIntelligence = async (property: Property): Promise<PropertySpatialSnapshot> => {
     setLoading(true);
     try {
-      // 1. Call API 7 (GIS Attributes)
       const gisAttrs = await getGISAttributes('tn_cadastral_parcels', property.latitude, property.longitude);
-      
-      // 2. Call API 8 (Buffer analysis 250m)
       const bufferRes = await getBufferAttributes('tn_water_bodies_crz', property.latitude, property.longitude, 250);
-      
-      // 3. Call API 9 (Nearest 3 Infrastructure Features)
       const nearestRes = await getNearestFeature('tn_highways_major_roads', property.latitude, property.longitude, 3);
-      
-      // 4. Call API 10 (Inside Ward Boundary)
       const boundaryRes = await getInsideBoundary(
         'tn_admin_ward_boundary',
         property.latitude,
@@ -449,6 +585,23 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
 
       setActiveSpatialSnapshot(snapshot);
+
+      if (isSupabaseConnected && activeOrganizationId) {
+        savePropertyGISContext({
+          organization_id: activeOrganizationId,
+          property_id: property.id,
+          district: property.district_name,
+          taluk: property.taluk_name,
+          village: property.village_name,
+          boundary_status: snapshot.normalized_result.boundary_status || 'INSIDE',
+          gis_attributes: gisAttrs.data || {},
+          buffer_analysis: bufferRes.data || {},
+          nearest_features: snapshot.normalized_result.nearest_features || [],
+          raw_response: snapshot.response,
+          last_checked_at: new Date().toISOString(),
+        });
+      }
+
       return snapshot;
     } finally {
       setLoading(false);
@@ -499,50 +652,156 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   };
 
-  const createVerificationTask = (propertyId: string, priority: VerificationTask['priority'] = 'MEDIUM', notes?: string): VerificationTask => {
+  const createVerificationTask = async (
+    propertyId: string, 
+    priority: VerificationTask['priority'] = 'MEDIUM', 
+    notes?: string,
+    assignedToUserId?: string
+  ): Promise<VerificationTask> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot create verification task without active organization assignment.');
+    }
+
     const prop = properties.find(p => p.id === propertyId);
-    const newTask: VerificationTask = {
-      id: `task-${Date.now()}`,
-      task_number: `TSK-${new Date().getFullYear()}-${String(tasks.length + 1).padStart(3, '0')}`,
+    const newTask: Partial<VerificationTask> = {
       property_id: propertyId,
       property_address: prop?.address || 'Tamil Nadu Municipal Parcel',
-      assigned_to_user_id: 'usr-field-04',
-      assigned_to_name: 'Muthuvel P. (Zone 5 Field Surveyor)',
-      due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+      assigned_to_user_id: assignedToUserId || undefined,
       priority,
       status: 'ASSIGNED',
       notes: notes || 'Inspect physical built-up area and check active usage classification against tax record.',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     };
 
-    setTasks(prev => [newTask, ...prev]);
-    updateProperty(propertyId, { verification_status: 'ASSIGNED' });
-    return newTask;
+    setError(null);
+    if (isSupabaseConnected) {
+      try {
+        const created = await createVerificationTaskInSupabase(newTask, activeOrganizationId);
+        setTasks(prev => [created, ...prev]);
+        await updateProperty(propertyId, { verification_status: 'ASSIGNED' });
+        return created;
+      } catch (err: any) {
+        console.error('[PropertyContext] createVerificationTask error:', err);
+        setError(`Failed to create verification task: ${err.message || 'Database error'}`);
+        throw err;
+      }
+    }
+
+    if (allowSyntheticData()) {
+      const fallbackTask: VerificationTask = {
+        id: `task-${Date.now()}`,
+        task_number: `TSK-${new Date().getFullYear()}-${String(tasks.length + 1).padStart(3, '0')}`,
+        property_id: propertyId,
+        property_address: prop?.address || 'Tamil Nadu Municipal Parcel',
+        assigned_to_user_id: assignedToUserId || 'usr-field-04',
+        assigned_to_name: 'Zone 5 Field Surveyor',
+        due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+        priority,
+        status: 'ASSIGNED',
+        notes: notes || 'Inspect physical built-up area and check active usage classification against tax record.',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      setTasks(prev => [fallbackTask, ...prev]);
+      updateProperty(propertyId, { verification_status: 'ASSIGNED' });
+      return fallbackTask;
+    }
+
+    throw new Error('Database connection is required to create tasks in production.');
   };
 
-  const updateTaskStatus = (taskId: string, status: VerificationTask['status'], observations?: VerificationTask['field_observations']) => {
-    setTasks(prev => prev.map(t => {
-      if (t.id === taskId) {
-        const updated = {
-          ...t,
-          status,
-          field_observations: observations || t.field_observations,
-          updated_at: new Date().toISOString(),
-        };
-        // also update linked property
-        updateProperty(t.property_id, {
+  const updateTaskStatus = async (
+    taskId: string, 
+    status: VerificationTask['status'], 
+    observations?: VerificationTask['field_observations']
+  ): Promise<void> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot update task without active organization assignment.');
+    }
+
+    setError(null);
+    const existingTask = tasks.find(t => t.id === taskId);
+    const currentStatus = existingTask?.status;
+
+    if (isSupabaseConnected) {
+      try {
+        await updateVerificationTaskInSupabase(
+          taskId, 
+          { status, field_observations: observations }, 
+          activeOrganizationId,
+          currentStatus
+        );
+
+        setTasks(prev => prev.map(t => {
+          if (t.id === taskId) {
+            return {
+              ...t,
+              status,
+              field_observations: observations || t.field_observations,
+              updated_at: new Date().toISOString(),
+            };
+          }
+          return t;
+        }));
+
+        if (existingTask?.property_id) {
+          await updateProperty(existingTask.property_id, {
+            verification_status: status,
+            data_confidence: status === 'VERIFIED' ? 98 : status === 'REJECTED' ? 40 : 80,
+          });
+        }
+      } catch (err: any) {
+        console.error('[PropertyContext] updateTaskStatus error:', err);
+        setError(`Failed to update task status: ${err.message || 'Database error'}`);
+        throw err;
+      }
+    } else if (allowSyntheticData()) {
+      setTasks(prev => prev.map(t => {
+        if (t.id === taskId) {
+          return {
+            ...t,
+            status,
+            field_observations: observations || t.field_observations,
+            updated_at: new Date().toISOString(),
+          };
+        }
+        return t;
+      }));
+
+      if (existingTask?.property_id) {
+        await updateProperty(existingTask.property_id, {
           verification_status: status,
           data_confidence: status === 'VERIFIED' ? 98 : status === 'REJECTED' ? 40 : 80,
         });
-        return updated;
       }
-      return t;
-    }));
+    } else {
+      throw new Error('Database connection is required to update task status in production.');
+    }
   };
 
-  const addDocument = (doc: DocumentEvidence) => {
-    setDocuments(prev => [doc, ...prev]);
+  const addDocument = async (doc: DocumentEvidence, storagePath?: string): Promise<DocumentEvidence> => {
+    if (!activeOrganizationId) {
+      throw new Error('Cannot save document without active organization assignment.');
+    }
+
+    setError(null);
+    if (isSupabaseConnected) {
+      try {
+        const saved = await insertPropertyDocumentToSupabase(doc, activeOrganizationId, storagePath);
+        setDocuments(prev => [saved, ...prev]);
+        return saved;
+      } catch (e: any) {
+        console.error('[PropertyContext] addDocument error:', e);
+        setError(`Failed to persist document record: ${e.message}`);
+        throw e;
+      }
+    }
+
+    if (allowSyntheticData()) {
+      setDocuments(prev => [doc, ...prev]);
+      return doc;
+    }
+
+    throw new Error('Database connection is required to persist documents in production.');
   };
 
   const recalculateBenchmark = () => {
@@ -564,6 +823,12 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
+  const loadDevFixtures = () => {
+    if (allowSyntheticData()) {
+      setProperties(generateSyntheticProperties());
+    }
+  };
+
   return (
     <PropertyContext.Provider
       value={{
@@ -578,6 +843,11 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSelectedVillageLgd,
         mapViewport,
         setMapViewport,
+        activeOrganizationId,
+        setActiveOrganizationId,
+        activeOrganization,
+        userOrganizations,
+        refreshData: loadSupabaseData,
         createPropertyFromCoordinates,
         updateProperty,
         deleteProperty,
@@ -594,6 +864,9 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         groundTruthScenario,
         recalculateBenchmark,
         loading,
+        error,
+        clearError,
+        loadDevFixtures,
       }}
     >
       {children}

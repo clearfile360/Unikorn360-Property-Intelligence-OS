@@ -363,9 +363,9 @@ export const AdminPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 bg-slate-900 border border-slate-800 rounded-lg p-4 font-mono text-xs text-emerald-400 overflow-auto max-h-[440px]">
+            <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg p-4 font-mono text-xs text-slate-800 overflow-auto max-h-[440px]">
               {consoleResponse ? (
-                <pre>{JSON.stringify(consoleResponse, null, 2)}</pre>
+                <pre className="text-slate-800 font-mono text-xs">{JSON.stringify(consoleResponse, null, 2)}</pre>
               ) : (
                 <div className="text-slate-500 italic">Select an API on the left and click "Execute Request" to inspect live response payload.</div>
               )}

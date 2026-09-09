@@ -1,4 +1,4 @@
-export type Role = 'SUPER_ADMIN' | 'ORG_ADMIN' | 'ANALYST' | 'FIELD_OFFICER' | 'VIEWER';
+export type Role = 'SUPER_ADMIN' | 'ORG_ADMIN' | 'ANALYST' | 'FIELD_OFFICER' | 'VIEWER' | 'PENDING' | 'owner' | 'admin' | 'supervisor';
 
 export interface User {
   id: string;
@@ -6,7 +6,8 @@ export interface User {
   name: string;
   full_name?: string;
   role: Role;
-  organizationId: string;
+  organizationId: string | null;
+  hasPendingOrgAccess?: boolean;
   avatarUrl?: string;
   avatar_url?: string;
 }
@@ -14,9 +15,114 @@ export interface User {
 export interface Organization {
   id: string;
   name: string;
-  code: string;
+  slug?: string;
+  code?: string;
+  organization_type?: 'municipality' | 'corporation' | 'panchayat' | 'government_department' | 'enterprise' | 'pilot' | 'other';
   state: string;
-  districtCodes: string[];
+  districtCodes?: string[];
+  district_codes?: string[];
+  status?: 'active' | 'suspended' | 'pilot_active' | 'archived';
+  settings?: Record<string, any>;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface OrganizationMember {
+  id: string;
+  organization_id: string;
+  user_id: string;
+  role: 'owner' | 'admin' | 'supervisor' | 'analyst' | 'field_officer' | 'viewer';
+  status: 'active' | 'invited' | 'suspended';
+  created_at?: string;
+  updated_at?: string;
+  profile?: {
+    full_name: string;
+    email: string;
+    avatar_url?: string;
+  };
+}
+
+export interface PropertyGISContextRecord {
+  id?: string;
+  organization_id: string;
+  property_id: string;
+  district: string;
+  taluk: string;
+  village: string;
+  boundary_status: string;
+  gis_attributes: Record<string, any>;
+  buffer_analysis: Record<string, any>;
+  nearest_features: Array<any>;
+  raw_response?: Record<string, any>;
+  last_checked_at: string;
+  created_at?: string;
+}
+
+export interface PropertyReviewRecord {
+  id: string;
+  organization_id: string;
+  property_id: string;
+  reviewer_id?: string;
+  review_type: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'FLAGGED_FOR_INSPECTION';
+  notes?: string;
+  decision_factors?: string[];
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface TaskEvidenceRecord {
+  id: string;
+  organization_id: string;
+  task_id: string;
+  property_id: string;
+  uploaded_by?: string;
+  evidence_type: 'PHOTO' | 'DOCUMENT' | 'FIELD_NOTE' | 'GPS_READING' | 'MEASUREMENT';
+  storage_path?: string;
+  notes?: string;
+  latitude?: number;
+  longitude?: number;
+  accuracy_meters?: number;
+  captured_at: string;
+  created_at?: string;
+}
+
+export interface AIReviewRecord {
+  id: string;
+  organization_id: string;
+  property_id: string;
+  created_by?: string;
+  input_context: Record<string, any>;
+  result: Record<string, any>;
+  confidence: number;
+  status: 'PENDING' | 'COMPLETED' | 'FAILED';
+  disclaimer?: string;
+  created_at: string;
+}
+
+export interface ReportRecord {
+  id: string;
+  organization_id: string;
+  property_id?: string;
+  created_by?: string;
+  report_type: string;
+  title: string;
+  status: 'PENDING' | 'GENERATING' | 'GENERATED' | 'FAILED';
+  storage_path?: string;
+  summary: Record<string, any>;
+  created_at: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  organization_id: string;
+  user_id?: string;
+  user_email?: string;
+  action: string;
+  entity_type: string;
+  entity_id?: string;
+  metadata: Record<string, any>;
+  created_at: string;
 }
 
 export type PropertyType = 'RESIDENTIAL' | 'COMMERCIAL' | 'INDUSTRIAL' | 'AGRICULTURAL' | 'INSTITUTIONAL' | 'VACANT_LAND' | 'MIXED_USE';
